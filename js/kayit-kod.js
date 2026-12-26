@@ -6,7 +6,7 @@ window.KAYIT = (() => {
     const b = new TextEncoder().encode(JSON.stringify(st)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
     const k = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return `ZD1.${ozet(k)}.${k}`;
   }
-  const HATA = { bos: 'Önce kayıt metnini yapıştır.', bicim: 'Bu bir Zindan Dalgaları kaydı değil.', eksik: 'Metin eksik ya da bozuk. Hepsini kopyalayıp yeniden dene.' };
+  const HATA = { bos: 'Önce kayıt metnini yapıştır.', bicim: 'Bu bir Naraku kaydı değil.', eksik: 'Metin eksik ya da bozuk. Hepsini kopyalayıp yeniden dene.' };
   // Metin başkasından da gelebilir: ekrana yazılan alanlara HTML giremez, sayı beklenen yerde sayı olur.
   let adet = 0;
   function temiz(o, d = 0) {

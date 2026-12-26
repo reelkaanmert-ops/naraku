@@ -1,4 +1,4 @@
-// Pet (yoldaş) çizimleri ve hareketleri. Zindan Dalgaları, taslak (22 Ara).
+// Pet (yoldaş) çizimleri ve hareketleri. Naraku, taslak (22 Ara).
 // PET.draw(g, id, {x,y,s,f,t,ph,r,a,lv})
 //   x,y: petin yere bastığı nokta · s: ölçek (1 ≈ 110 birim genişlik) · f: yön (1 sağ, -1 sol)
 //   t: saniye · ph: adım evresi (gidilen yola bağlı) · r: 0 bekliyor … 1 koşuyor · a: saldırı anı 0..1 (0 = saldırmıyor) · lv: seviye

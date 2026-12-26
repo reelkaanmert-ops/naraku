@@ -1,4 +1,4 @@
-# Zindan Dalgaları
+# Naraku
 
 Tarayıcıda oynanan, 8 bit görünümlü bir dalga hayatta kalma oyunu. Telefonda dikey, bilgisayarda klavyeyle oynanır.
 
