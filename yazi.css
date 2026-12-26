@@ -1,0 +1,8 @@
+/* 8 bit yazı tipleri. --p = bir oyun pikselinin CSS boyu (js: PXUI, KURALLAR.md). Boyutlar yalnız bu katlarda kullanılır. */
+@font-face{font-family:Zindan8;src:url(yazi/Zindan8.woff2) format('woff2')}
+@font-face{font-family:Zindan8Kalin;src:url(yazi/Zindan8Kalin.woff2) format('woff2')}
+@font-face{font-family:ZindanBaslik;src:url(yazi/ZindanBaslik.woff2) format('woff2')}
+.y8,.y8k,.y8b{font-weight:400;font-synthesis:none;letter-spacing:0;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed}
+.y8{font-family:Zindan8;font-size:calc(var(--p)*10);line-height:calc(var(--p)*11)}
+.y8k{font-family:Zindan8Kalin;font-size:calc(var(--p)*10);line-height:calc(var(--p)*11)}
+.y8b{font-family:ZindanBaslik;font-size:calc(var(--p)*20);line-height:calc(var(--p)*21)}
