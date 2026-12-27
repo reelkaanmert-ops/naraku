@@ -156,7 +156,7 @@ window.OLAY = (() => {
       }
       return acik;
     }
-    const fiyatla = () => { acik.kese = kese(); for (const x of acik.sec) x.kilit = x.alindi ? 'Alındı' : acik.gezgin && acik.sec.some(y => y.alindi) ? 'Tek mal satar' : x.id === 'tilsim' && tilsim ? 'Zaten sende var' : x.fiyat > acik.kese ? 'Altının yetmiyor' : ''; };
+    const fiyatla = () => { acik.kese = kese(); for (const x of acik.sec) x.kilit = x.alindi ? 'Alındı' : acik.gezgin && acik.sec.some(y => y.alindi) ? 'Tek mal satar' : x.id === 'tilsim' && tilsim ? 'Zaten sende var' : (!(typeof Hesap !== 'undefined' && Hesap.gm) && x.fiyat > acik.kese) ? 'Altının yetmiyor' : ''; };
     // i: seçilen sıra, -1: geç. { bitti, mesaj, ev } döner; bitti ise pencere kapanır
     function sec(i) {
       const s = S(), p = P(), ev = acik; if (!ev) return { bitti: true };
@@ -169,7 +169,7 @@ window.OLAY = (() => {
         const ad = []; if (od !== 'altin') for (let k = 0; k < (od === 'yetenek' ? 1 : 2); k++) { const y = yukselebilir(); if (y.length) { const id = A.pick(y); A.grant(id, 1); ad.push(s.skMap[id].n + ' Sv' + p.sk[id]); } }
         if (ad.length) mesaj = ad.join(' ve '); else { s.bonusGold = (s.bonusGold || 0) + O.sandik.altin; mesaj = O.sandik.altin + ' altın'; }
       } else if (ev.id === 'tuccar') {
-        s.bonusGold = (s.bonusGold || 0) - x.fiyat; x.alindi = 1; mesaj = x.n + ' alındı';
+        if (!(typeof Hesap !== 'undefined' && Hesap.gm)) s.bonusGold = (s.bonusGold || 0) - x.fiyat; x.alindi = 1; mesaj = x.n + ' alındı';
         if (x.id === 'iksir') A.heal(p.maxhp * x.v); else if (x.id === 'kese') A.gainXp(p.need * x.v / p.xpMul, true);
         else if (x.id === 'bileme') m.hasar *= 1 + x.v; else if (x.id === 'yelek') m.can *= 1 + x.v;
         else if (x.id === 'parsomen') parsomen(); else tilsim = true;
