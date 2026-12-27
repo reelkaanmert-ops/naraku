@@ -401,3 +401,24 @@ body.s8 .dsk .k{overflow:visible}
 body.s8 .ozup .item.oz.buy .es48{width:calc(var(--p)*32)!important;height:calc(var(--p)*32)!important;background-image:var(--o)!important;background-size:calc(var(--p)*28) calc(var(--p)*28)!important}
 /* kayıt taşıma kutusu */
 body.s8 .kkutu{display:block;width:100%;margin:0 0 calc(var(--p)*4);padding:calc(var(--p)*2);background:var(--k);color:var(--w);border:calc(var(--p)*1) solid var(--Y);border-radius:0;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text;touch-action:auto}
+
+/* Mod simgesi ve yazı için ayrı satırlar. */
+body.s8 .modes .tile.mode{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-content:stretch;align-items:stretch;min-height:calc(var(--p)*38);padding:0}
+body.s8 .modes .tile.mode .m8{position:static;display:block;width:100%;height:100%;min-height:0;background-position:center;background-size:contain;opacity:.8}
+body.s8 .modes .tile.mode>span:last-child{display:grid;place-items:center;padding:calc(var(--p)*1) 0;min-height:calc(var(--p)*13)}
+body.s8 .modes .tile.mode.on>span:last-child{background:#481821}
+body.s8 .modes .tile.mode .lo{display:block;line-height:1.1!important}
+body.s8 .cc .cardcv{top:calc(var(--p)*7);height:calc(100% - var(--p)*30)}
+body.s8 .cc .cn{background:#100e18;padding:var(--p) 0;white-space:nowrap}
+body.s8 .cc .tl{font-size:calc(var(--p)*8)!important;line-height:calc(var(--p)*9)!important;color:#e4d0a9}
+body.s8 .cc .cb span{font-size:calc(var(--p)*8)!important;line-height:1!important}
+body.s8 .cc .cb i{background:#713325!important}
+body.s8 .cc .cb{background:#292131}
+body.s8 .cpanel,body.s8 .card.akutu{bottom:0;z-index:5;background-color:#15121c}
+body.s8 .panel-close{position:absolute;right:calc(-4*var(--p));top:calc(-5*var(--p));width:calc(17*var(--p));height:calc(17*var(--p));min-width:30px;min-height:30px;color:#ffe6b1;background:#501a21;border:2px solid #bd8244;z-index:3;font:700 21px/1 system-ui!important}
+body.s8 .cpanel>div>.row:first-child,body.s8 .akutu .adt{padding-right:max(30px,calc(var(--p)*15))}
+body.s8 #view[data-tab=karakter]{overflow-anchor:none}
+body.s8 .aalt{flex-wrap:wrap}
+body.s8 .aalt .btn{min-width:40%}
+body.s8 .cc .cn.long-name{font-size:calc(var(--p)*9)!important}
+body.s8 #view[data-tab=karakter]:has(.cpanel,.akutu){cursor:pointer}
