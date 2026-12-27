@@ -29,11 +29,11 @@
   // ---------- kayıt ----------
   const Store = {
     db: null, path: null, ok: false, timer: 0, ready: false,
-    key() { return 'zd_save'; },
+    key() { return Hesap.key('zd_save'); },
     doc() { return this.path + '/kayit'; },
     async connect() {
       try {
-        if (!window.claude?.use) return;
+        if (Hesap.signedIn || !window.claude?.use) return;
         const [db, user] = await Promise.race([Promise.all([claude.use('db'), claude.use('user')]), new Promise(r => setTimeout(() => r([null, null]), 12000))]);
         if (!user) return;
         const id = db && await user.id();
@@ -549,7 +549,8 @@
     $('ov').classList.remove('hide');
   }
   function settingsModal() {
-    $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
+    $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
+      <button class="btn alt" data-act="oturum" style="width:100%">${Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
       <p class="sub" style="text-align:left">Bilgisayarda: WASD ya da oklarla hareket, 1-4 ile kart seçimi, Esc ile duraklat.</p>
       <p class="sub" style="text-align:left">Kaydını metin olarak kopyalayıp başka bir cihazda ya da oyunun öbür adresinde yükleyebilirsin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><button class="btn alt" data-act="kkopya">Kaydı kopyala</button><button class="btn alt" data-act="kyukle">Kaydı yükle</button></div>
       ${!window.claude?.use && /iPhone|iPad/.test(navigator.userAgent) ? '<p class="sub" style="text-align:left">Safari, bir hafta açılmayan oyunun kaydını silebilir. Oyunu ana ekrana eklersen silinmez. Orada kayıt baştan başlar, bu yüzden önce kaydını kopyala.</p>' : ''}
@@ -589,11 +590,11 @@
 
   // ---------- oyun akışı ----------
   // Savaş her saniye cihaza yazılır; sayfa yenilenirse ya da kapanırsa aynı dalgadan devam edilir
-  const RUN = 'zd_savas';
-  const keepRun = () => { try { const d = Game.dump(); if (d) localStorage.setItem(RUN, JSON.stringify({ d, t: Date.now(), kabus: Game.state.kabus })); } catch { } };
-  const dropRun = () => { try { localStorage.removeItem(RUN); } catch { } };
+  const runKey = () => Hesap.key('zd_savas');
+  const keepRun = () => { try { const d = Game.dump(); if (d) localStorage.setItem(runKey(), JSON.stringify({ d, t: Date.now(), kabus: Game.state.kabus })); } catch { } };
+  const dropRun = () => { try { localStorage.removeItem(runKey()); } catch { } };
   function halfRun() {
-    let r = null; try { r = JSON.parse(localStorage.getItem(RUN) || 'null'); } catch { }
+    let r = null; try { r = JSON.parse(localStorage.getItem(runKey()) || 'null'); } catch { }
     if (!r) return false; const c = charById(r.d.charId);
     if (Date.now() - r.t > 12 * 36e5 || !c || !(ST.chars[c.id].lv >= 1)) { dropRun(); return false; }
     ST.sel = c.id; play(r);
@@ -698,6 +699,7 @@
 
   // ---------- etkileşim ----------
   function act(a, el) {
+    if (a === 'oturum') { Store.save(true); return Hesap.leave(); }
     const ds = el.dataset;
     if (a.startsWith('pet')) return PU.act(a, ds);
     if (a.startsWith('oz')) return OU.act(a, ds);
@@ -798,11 +800,12 @@
   addEventListener('pagehide', () => { keepRun(); Store.save(true); }); setInterval(keepRun, 1000);
 
   // ---------- başlat ----------
-  Game.init($('cv'), {
-    onLevelUp: levelUp, onEvent: ev => eventModal(ev), onPause: pauseMenu, onVictory: victory, onBoss: w => OU.boss(w, Game.state.kabus || 0), onKey: n => { if ($('ov').dataset.mode === 'cards' && pickKey) pickKey(n); },
-    onEnd: res => { Game.lastBonus = Game.state?.bonusGold || 0; endRun(res); },
-  });
   (async () => {
+    await Hesap.enter();
+    Game.init($('cv'), {
+      onLevelUp: levelUp, onEvent: ev => eventModal(ev), onPause: pauseMenu, onVictory: victory, onBoss: w => OU.boss(w, Game.state.kabus || 0), onKey: n => { if ($('ov').dataset.mode === 'cards' && pickKey) pickKey(n); },
+      onEnd: res => { Game.lastBonus = Game.state?.bonusGold || 0; endRun(res); },
+    });
     await Store.connect();
     await Store.load();
     rollover();
