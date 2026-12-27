@@ -422,3 +422,6 @@ body.s8 .aalt{flex-wrap:wrap}
 body.s8 .aalt .btn{min-width:40%}
 body.s8 .cc .cn.long-name{font-size:calc(var(--p)*9)!important}
 body.s8 #view[data-tab=karakter]:has(.cpanel,.akutu){cursor:pointer}
+
+body.s8 .ydet .y-scroll{max-height:min(46dvh,calc(var(--p)*170));overflow-y:auto;overscroll-behavior:contain}
+body.s8 .ydet .ydu h3{padding-right:max(32px,calc(var(--p)*16))}
