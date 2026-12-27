@@ -264,8 +264,14 @@ button:focus-visible{outline:2px solid #c9a24a}
       <button id="devam" type="submit">Giriş yap</button>
       <button id="degistir" type="button">Yeni hesap oluştur</button>
     </form>
+    <form id="gm-form" hidden autocomplete="off">
+      <label>GM deneme kodu<input id="gm-kod" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label>
+      <button type="submit" style="background:#a73521;color:white;border:2px solid #f48847">GM olarak gir</button>
+      <p>Bu cihazda ayrı bir test kaydı açılır. Oyuncu kayıtların korunur.</p>
+    </form>
     <p id="bildirim" role="status"></p>
     <button id="misafir" type="button">Misafir olarak oyna</button>
+    <button id="gm-sec" type="button" aria-controls="gm-form" aria-expanded="false">GM girişi</button>
     <p>İlerlemen bu tarayıcıda saklanır. Eski kaydına misafir olarak devam edebilirsin.</p>
   </section>
 </div>
@@ -351,7 +357,7 @@ button:focus-visible{outline:2px solid #c9a24a}
 <script src="js/surum.js"></script>
 <script src="js/kayit-kod.js"></script>
 <script src="js/hesap-ayar.js"></script>
-<script src="js/hesap.js"></script>
-<script src="js/meta.js?v=hesap1"></script>
+<script src="js/hesap.js?v=gm1"></script>
+<script src="js/meta.js?v=gm1"></script>
 </body>
 </html>
