@@ -5,7 +5,8 @@ window.YETENEKSAYFA = M => {
   const kit = c => D.SKILLS[c] || [], uyar = (s, c) => !(s.yok && s.yok.includes(c));
   const adi = (s, c) => (s.id === 'donen' && D.DONEN?.[c]?.n) || s.n; // dönen silah karakterin kendi silahının adını taşır
   const ortak = c => D.SKILLS.ortak.filter(s => uyar(s, c)).map(s => ({ ...s, n: adi(s, c) }));
-  function show(c) { id = c; sec = kit(c)[0].id; }
+  function show(c) { id = c; sec = null; }
+  function close() { if (sec !== null) { sec = null; M.render(); } }
   function detay(c) {
     const F = D.FUSIONS[id], hepsi = [...kit(id), ...ortak(id)], bul = q => hepsi.find(s => s.id === q);
     if (F && sec === F.id) return `<div class="ydu">${YG.img(F.id)}<div><h3 class="lo">${F.n}</h3><p>${F.d}</p></div></div>
@@ -26,12 +27,15 @@ window.YETENEKSAYFA = M => {
       <div class="yiz">${kit(id).map(s => kutu(s)).join('')}${F ? kutu(F, 'bir') : ''}</div>
       <h3 class="lo yb">Ortak yetenekler</h3><p class="sub yac">Bütün karakterlerde çıkabilir.</p>
       <div class="yiz">${ortak(id).map(s => kutu(s)).join('')}</div>
-      <div class="cpanel ydet" aria-live="polite">${detay(c)}</div>`;
+      ${sec === null ? '' : `<div class="cpanel ydet" aria-live="polite">
+        <button class="panel-close" data-act="yclose" aria-label="Yetenek ayrıntılarını kapat">×</button>
+        <div class="y-scroll">${detay(c)}</div>
+      </div>`}`;
   }
   function act(a, ds) {
-    if (a === 'ysec') sec = ds.i;
+    if (a === 'ysec') sec = sec === ds.i ? null : ds.i;
     else { const L = D.CHARS.map(c => c.id), n = L.length; show(L[(L.indexOf(id) + (a === 'ysonraki' ? 1 : n - 1)) % n]); }
     M.render();
   }
-  return { show, view, act, cur: () => id };
+  return { show, view, act, close, cur: () => id };
 };
