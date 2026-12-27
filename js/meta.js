@@ -26,6 +26,48 @@
   });
   let ST = fresh();
 
+  // GM yalnızca yerel test kaydında çalışır. Sabit sayılar JSON içinde de geçerlidir.
+  function gmSetup() {
+    if (!Hesap.gm) return;
+    const unlimited = (obj, key) => Object.defineProperty(obj, key, {
+      enumerable: true, configurable: true, get: () => 999999999, set() {}
+    });
+    for (const key of ['gold', 'gems', 'wild']) unlimited(ST, key);
+    ST.tut = true;
+    ST.agac = 1;
+    ST.plv = Math.max(ST.plv, 30);
+    ST.kabus.acik = D.KABUS.length - 1;
+    for (const { id } of CHARS) {
+      const ch = ST.chars[id];
+      ch.lv = 20;
+      if (AGAC.T[id]) ch.tree = AGAC.empty().map((_, i) => AGAC.SHAPE[i % 6].max);
+    }
+    let xp = 0;
+    for (let lv = 1; lv < PETD.MAX; lv++) xp += PETD.need(lv);
+    for (const pet of PETD.L) ST.pets.own[pet.id] = xp;
+    for (const key of Object.keys(ST.pets.food)) unlimited(ST.pets.food, key);
+
+    // Tam seti eksiksiz tut, yeniden girişte kopya üretme veya seçili eşyayı değiştirme.
+    for (let r = RAR.length - 1; r >= 0; r--) {
+      SLOTS.forEach((slot, s) => slot.designs.forEach((_, d) => {
+        let it = ST.inv.find(x => x.s === s && x.d === d && x.r === r);
+        if (!it) it = addGear(r, s, d);
+        if (r === RAR.length - 1) {
+          it.p = 9;
+          if (!ST.gmKit && !d) ST.eq[slot.id] = it.u;
+        }
+      }));
+      for (const id of Object.keys(OZEL.L)) {
+        const it = ST.oz.inv.find(x => x.c === id && x.r === r) || OZEL.add(ST.oz, id, r);
+        if (r === RAR.length - 1) {
+          it.p = 9;
+          if (!ST.gmKit || !ST.oz.eq[id]) ST.oz.eq[id] = it.u;
+        }
+      }
+    }
+    ST.gmKit = true;
+  }
+
   // ---------- kayıt ----------
   const Store = {
     db: null, path: null, ok: false, timer: 0, ready: false,
@@ -60,6 +102,7 @@
       if (!ST.kabus.acik && Object.keys(ST.stats).some(k => k.startsWith('win_') && ST.stats[k])) ST.kabus.acik = 1;
       for (const c of CHARS) if (!ST.chars[c.id]) ST.chars[c.id] = { lv: c.hero ? 0 : 1, cards: 0 }; // yeni karakterler eski kayda
       if (!(ST.chars[ST.sel]?.lv >= 1)) ST.sel = 'savasci';
+      gmSetup();
       AM.check(); if (!ST.uid0) ST.uid0 = Math.random().toString(36).slice(2, 8);
     },
     save(now) {
@@ -214,6 +257,7 @@
     if (ST.weekly.w !== wk) ST.weekly = { w: wk, prog: {}, got: [], bonus: false, chars: [] };
     const season = Math.floor(daysBetween(BP_SEASON0, today) / 30);
     if (ST.bp.s !== season) ST.bp = { s: season, pts: 0, prem: false, gf: [], gp: [], extra: 0 };
+    if (Hesap.gm) { ST.bp.prem = true; ST.bp.pts = Math.max(15000, ST.bp.pts); }
     if (ST.market.d !== today) newMarket(today, 0);
     if (ST.bossGems.d !== today) ST.bossGems = { d: today, n: 0 };
   }
@@ -259,7 +303,7 @@
 
   // ---------- giriş ödülü ----------
   function loginPopup() {
-    const today = dkey(); if (ST.login.last === today || !ST.tut) return false;
+    const today = dkey(); if (Hesap.gm || ST.login.last === today || !ST.tut) return false;
     const i = ST.login.n % 7;
     $('ov').innerHTML = `<div class="modal"><h2>Giriş ödülü</h2><p class="mute">7 günlük döngü, gün kaçırınca seri sıfırlanmaz.</p>
       <div class="lg">${LOGIN.map((l, j) => `<div class="${j === i ? 'today' : j < i ? 'past' : ''}"><b>${j + 1}. gün</b><br>${l.t}</div>`).join('')}</div>
@@ -330,11 +374,11 @@
   }
   const cvCard = (id, shade = 0, zoom = 1, ay = .5) => `<canvas data-fig="${id}" data-card="${shade ? 2 : 1}" data-zoom="${zoom}" data-ay="${ay}" class="cardcv" aria-hidden="true"></canvas>`;
   const cvFig = (id, w, h, cls = '', sc = 1, y = 1, full = 0) => `<canvas data-fig="${id}" data-full="${full}" data-sc="${sc}" data-y="${y}" width="${w * 2}" height="${h * 2}" class="${cls}" style="width:${w}px;height:${h}px" aria-hidden="true"></canvas>`;
-  const fmtTop = n => n >= 1e6 ? (Math.floor(n / 1e4) / 100).toLocaleString('tr-TR') + ' Mn' : n >= 1e5 ? Math.floor(n / 1e3) + ' bin' : fmt(n); // üst çubukta yer dar
+  const fmtTop = n => Hesap.gm ? '∞' : n >= 1e6 ? (Math.floor(n / 1e4) / 100).toLocaleString('tr-TR') + ' Mn' : n >= 1e5 ? Math.floor(n / 1e3) + ' bin' : fmt(n); // üst çubukta yer dar
   function renderTop() {
     const fc = ST.plv >= 5 ? frameCol() : '#c9a24a';
     $('top').innerHTML = `<div class="pf" style="border-color:${fc}">${cvCard(ST.sel, 0, 1.55, .12)}</div>
-      <div class="pinfo"><div class="row" style="gap:6px"><span class="lo" style="font-size:15px">Oyuncu</span><span class="chip">Sv. ${ST.plv}</span></div><div class="xbar"><i style="width:${Math.min(100, ST.pxp / pxpNeed(ST.plv) * 100)}%"></i></div></div>
+      <div class="pinfo"><div class="row" style="gap:6px"><span class="lo" style="font-size:15px">${Hesap.gm ? 'GM' : 'Oyuncu'}</span><span class="chip">Sv. ${ST.plv}</span></div><div class="xbar"><i style="width:${Math.min(100, ST.pxp / pxpNeed(ST.plv) * 100)}%"></i></div></div>
       <div class="pill">${GOLD}<span>${fmtTop(ST.gold)}</span></div><div class="pill">${GEM}<span>${fmtTop(ST.gems)}</span></div>
       <button class="tile set" data-act="settings" aria-label="Ayarlar">${DI('gear')}</button>`;
   }
@@ -411,7 +455,7 @@
     return tabs + `<p class="sub">Teklifler her gece yarısı yenilenir, her biri bir kez alınır.</p>
       <div class="offer">${m.o.map((o, i) => { const done = m.bought.includes(i); return `<div class="of ${done ? 'done' : ''}">${icon(o)}<b class="lo" style="font-size:14px">${o.t}</b><span style="font-size:13px">${desc(o)}</span>
         <button class="btn sm" data-act="buy" data-i="${i}" ${done || ST.gold < o.p ? 'disabled' : ''}>${done ? 'Alındı' : o.p ? GOLD + fmt(o.p) : 'Bedava'}</button></div>`; }).join('')}</div>
-      <div class="card row" style="margin-top:12px"><div style="flex:1"><b class="lo" style="font-size:16px">Teklifleri yenile</b><div class="sub">Bugün ${3 - m.ref} hak kaldı</div></div><button class="btn sm alt" data-act="refresh" ${m.ref >= 3 || ST.gems < 20 ? 'disabled' : ''}>${GEM}20</button></div>`;
+      <div class="card row" style="margin-top:12px"><div style="flex:1"><b class="lo" style="font-size:16px">Teklifleri yenile</b><div class="sub">${Hesap.gm ? 'Sınırsız yenileme' : 'Bugün ' + (3 - m.ref) + ' hak kaldı'}</div></div><button class="btn sm alt" data-act="refresh" ${(!Hesap.gm && m.ref >= 3) || ST.gems < 20 ? 'disabled' : ''}>${GEM}20</button></div>`;
   }
   function viewGacha() {
     const p = ST.pity;
@@ -552,8 +596,10 @@
     $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
       <button class="btn alt" data-act="oturum" style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
       <p class="sub" style="text-align:left">Bilgisayarda: WASD ya da oklarla hareket, 1-4 ile kart seçimi, Esc ile duraklat.</p>
+      ${Hesap.gm ? '<p class="sub">GM · Sınırsız altın ve elmas. Test kaydı aktarılamaz.</p>' : `
       <p class="sub" style="text-align:left">Kaydını metin olarak kopyalayıp başka bir cihazda ya da oyunun öbür adresinde yükleyebilirsin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><button class="btn alt" data-act="kkopya">Kaydı kopyala</button><button class="btn alt" data-act="kyukle">Kaydı yükle</button></div>
       ${!window.claude?.use && /iPhone|iPad/.test(navigator.userAgent) ? '<p class="sub" style="text-align:left">Safari, bir hafta açılmayan oyunun kaydını silebilir. Oyunu ana ekrana eklersen silinmez. Orada kayıt baştan başlar, bu yüzden önce kaydını kopyala.</p>' : ''}
+      `}
       <button class="btn" data-act="closeov2" style="width:100%">Tamam</button>
       <p class="kunye">Sürüm ${SURUM}</p>
       <p class="kunye">İkonlar: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, değiştirilerek kullanıldı. Çizerler: Lorc, Delapouite, Skoll, sbed, DarkZaitzev, Carl Olsen, Willdabeast, Quoting, Zeromancer, PriorBlue, Cathelineau, Caro Asercion, Faithtoken.</p></div>`;
@@ -631,7 +677,7 @@
   function eventModal(ev, msg = '') {
     const T = { sandik: 'Kapağın altından mor bir ışık sızıyor.', tuccar: 'Bu oyunda kazandığın altınla alışveriş yap.', sunak: 'Bir şey ver, bir şey al.' };
     $('ov').dataset.mode = 'event';
-    $('ov').innerHTML = `<div class="modal olay"><canvas id="olayCv" width="80" height="58" aria-hidden="true"></canvas><h2 class="lo">${ev.n}</h2><p class="sub">${ev.gezgin ? 'Bir mal seç. Altının:' : T[ev.id]}${ev.id === 'tuccar' ? ` <b style="color:#ffe3a0">${GOLD}${fmt(ev.kese)}</b>` : ''}</p>${msg ? `<p class="pok" role="status">${msg}</p>` : ''}
+    $('ov').innerHTML = `<div class="modal olay"><canvas id="olayCv" width="80" height="58" aria-hidden="true"></canvas><h2 class="lo">${ev.n}</h2><p class="sub">${ev.gezgin ? 'Bir mal seç. Altının:' : T[ev.id]}${ev.id === 'tuccar' ? ` <b style="color:#ffe3a0">${GOLD}${Hesap.gm ? '∞' : fmt(ev.kese)}</b>` : ''}</p>${msg ? `<p class="pok" role="status">${msg}</p>` : ''}
       ${ev.sec.map((x, i) => `<button class="osec" data-o="${i}" ${x.kilit ? 'disabled' : ''}><span class="on"><b>${x.n}</b>${x.fiyat ? `<span>${GOLD}${fmt(x.fiyat)}</span>` : ''}</span>${x.bedel ? `<span class="obed">${x.bedel}</span>` : ''}${x.odul ? `<span class="oodl">${x.odul}</span>` : ''}${x.kilit ? `<span class="okl">${x.kilit}</span>` : ''}</button>`).join('')}
       <button class="btn alt" data-o="-1" style="width:100%">${ev.id === 'tuccar' && ev.sec.some(x => x.alindi) ? 'Devam et' : 'Geç'}</button></div>`;
     $('ov').classList.remove('hide'); const cv = $('olayCv'), c = cv.getContext('2d', { willReadFrequently: true }), t0 = performance.now(), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -717,6 +763,7 @@
     if (a === 'back') { if (csub === 'skills') charView = YS.cur(); csub = null; return render(); }
     if (a === 'info') return infoModal(charView || ST.sel);
     if (a === 'settings') { gelen = null; return settingsModal(); }
+    if (Hesap.gm && ['kkopya', 'kyukle', 'kbak', 'kyaz'].includes(a)) return;
     if (a === 'kkopya') return kayitKopya(); if (a === 'kyukle') return kayitYukle(); if (a === 'kbak') return kayitBak(); if (a === 'kyaz') return kayitYaz();
     if (a === 'unlock') { const id = ds.id, st = ST.chars[id], c = charById(id); if (st.lv >= 1 || st.cards < c.unlock) return; st.cards -= c.unlock; st.lv = 1; Store.save(); toast(c.n + ' açıldı! Ana ekranda seçebilirsin.'); return render(); }
     if (a === 'closeov') { $('ov').classList.add('hide'); if (!loginPopup() && !AM.intro()) render(); return; }
@@ -731,7 +778,7 @@
       const got = o.k === 'gear' ? (addGear(o.gear, o.slot, o.des), gearName({ r: o.gear, s: o.slot, d: o.des })) : o.k === 'sel5' ? give({ rc: 5, char: ST.sel }) : give({ g: o.g, rc: o.rc, char: o.char });
       if (o.p) track('buys', 1); Store.save(); toast('Alındı: ' + got); return render();
     }
-    if (a === 'refresh') { if (ST.gems < 20 || ST.market.ref >= 3) return; ST.gems -= 20; newMarket(ST.market.d, ST.market.ref + 1); Store.save(); return render(); }
+    if (a === 'refresh') { if (ST.gems < 20 || (!Hesap.gm && ST.market.ref >= 3)) return; ST.gems -= 20; newMarket(ST.market.d, ST.market.ref + 1); Store.save(); return render(); }
     if (a === 'cdraw') {
       const n = +ds.n, cost = n === 10 ? 900 : 100; if (ST.gems < cost) return; ST.gems -= cost;
       const res = Array.from({ length: n }, drawChar), sum = {}; for (const r of res) sum[r.id] = (sum[r.id] || 0) + r.n;
@@ -810,6 +857,7 @@
     await Store.connect();
     await Store.load();
     rollover();
+    if (Hesap.gm) Store.save(true);
     $('load').classList.add('hide'); $('menu').classList.remove('hide');
     render(); if (Hesap.gm) toast('GM · Yerel deneme modu'); if (!halfRun() && !loginPopup()) AM.intro(); setTimeout(warmUp, 400);
   })();
