@@ -131,7 +131,8 @@ window.AGAC = (() => {
   const skill = (c, s) => D.SKILLS[c].find(k => k.id === skId(c, s));
   const empty = () => Array(18).fill(0);
   const get = a => Array.isArray(a) && a.length === 18 ? a : empty();
-  const total = lv => lv < 1 ? 0 : lv * PER_LV;
+  const fullCost = 3 * SHAPE.reduce((sum, n) => sum + n.max * n.cost, 0);
+  const total = lv => lv < 1 ? 0 : typeof Hesap !== 'undefined' && Hesap.gm ? fullCost : lv * PER_LV;
   const branch = (a, b) => SHAPE.reduce((s, n, i) => s + a[b * 6 + i] * n.cost, 0);
   const spent = a => branch(a, 0) + branch(a, 1) + branch(a, 2);
   const free = (a, lv) => total(lv) - spent(get(a));
