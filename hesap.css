@@ -1,0 +1,16 @@
+#hesap[hidden],#hesap [hidden]{display:none}
+#hesap{position:fixed;inset:0;z-index:10000;display:flex;overflow:auto;touch-action:pan-y;
+ background:radial-gradient(ellipse at 50% 30%,#52201e 0%,#190f19 53%,#09080e);color:#fff1cb;
+ padding: max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+#hesap section{width:min(100%,350px);margin:auto;text-align:center}
+#hesap h1{font:400 clamp(32px,9vw,48px)/1.4 ZindanBaslik,serif!important;color:#ffda85;text-shadow:0 4px #9e3021,0 8px #10090b!important;margin:10px auto 26px}
+#hesap form{background:#201922;border:2px solid #976344;box-shadow:0 0 0 4px #110c11,inset 0 0 0 3px #35242b,0 8px #0f090d;padding:22px 20px 14px}
+#hesap label{display:block;text-align:left;font:bold 15px system-ui;color:#efd8b1}
+#hesap input{display:block;width:100%;box-sizing:border-box;margin:7px 0 16px;border:2px solid #624542;background:#110d15;color:white;user-select:text;font:16px system-ui!important;padding:11px;border-radius:0}
+#hesap button{display:block;width:100%;min-height:46px;font:bold 16px system-ui;color:#ffda92}
+#hesap #devam{background:#a73521;color:white;border:2px solid #f48847;box-shadow:0 4px #5c1e1b;margin:5px auto 10px}
+#hesap #misafir{border:2px solid #85604a;background:#291c23;margin:16px auto 10px}
+#hesap :focus-visible{outline:3px solid #ffc957;outline-offset:2px}
+#hesap :disabled{opacity:.55}
+#hesap p{font:14px/1.45 system-ui;color:#dbc6c1;margin:10px 4px}
+#hesap #bildirim{color:#ffcf7f;margin-top:16px}
