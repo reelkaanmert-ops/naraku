@@ -33,7 +33,7 @@
     doc() { return this.path + '/kayit'; },
     async connect() {
       try {
-        if (Hesap.signedIn || !window.claude?.use) return;
+        if (Hesap.gm || Hesap.signedIn || !window.claude?.use) return;
         const [db, user] = await Promise.race([Promise.all([claude.use('db'), claude.use('user')]), new Promise(r => setTimeout(() => r([null, null]), 12000))]);
         if (!user) return;
         const id = db && await user.id();
@@ -550,7 +550,7 @@
   }
   function settingsModal() {
     $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
-      <button class="btn alt" data-act="oturum" style="width:100%">${Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
+      <button class="btn alt" data-act="oturum" style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
       <p class="sub" style="text-align:left">Bilgisayarda: WASD ya da oklarla hareket, 1-4 ile kart seçimi, Esc ile duraklat.</p>
       <p class="sub" style="text-align:left">Kaydını metin olarak kopyalayıp başka bir cihazda ya da oyunun öbür adresinde yükleyebilirsin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><button class="btn alt" data-act="kkopya">Kaydı kopyala</button><button class="btn alt" data-act="kyukle">Kaydı yükle</button></div>
       ${!window.claude?.use && /iPhone|iPad/.test(navigator.userAgent) ? '<p class="sub" style="text-align:left">Safari, bir hafta açılmayan oyunun kaydını silebilir. Oyunu ana ekrana eklersen silinmez. Orada kayıt baştan başlar, bu yüzden önce kaydını kopyala.</p>' : ''}
@@ -802,6 +802,7 @@
   // ---------- başlat ----------
   (async () => {
     await Hesap.enter();
+    if (Hesap.gm) document.title = 'GM · Naraku';
     Game.init($('cv'), {
       onLevelUp: levelUp, onEvent: ev => eventModal(ev), onPause: pauseMenu, onVictory: victory, onBoss: w => OU.boss(w, Game.state.kabus || 0), onKey: n => { if ($('ov').dataset.mode === 'cards' && pickKey) pickKey(n); },
       onEnd: res => { Game.lastBonus = Game.state?.bonusGold || 0; endRun(res); },
@@ -810,6 +811,6 @@
     await Store.load();
     rollover();
     $('load').classList.add('hide'); $('menu').classList.remove('hide');
-    render(); if (!halfRun() && !loginPopup()) AM.intro(); setTimeout(warmUp, 400);
+    render(); if (Hesap.gm) toast('GM · Yerel deneme modu'); if (!halfRun() && !loginPopup()) AM.intro(); setTimeout(warmUp, 400);
   })();
 }
