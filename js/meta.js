@@ -422,7 +422,7 @@
     else v.innerHTML = viewChar();
     // Panel açıldığında dokunulan kartı veya düğümü panelin üzerinde tut.
     if (tab === 'karakter') {
-      const target = v.querySelector('.cc.sel,.dg.sec'), panel = v.querySelector('.cpanel,.akutu');
+      const target = v.querySelector('.cc.sel,.dg.sec,.yk.on'), panel = v.querySelector('.cpanel,.akutu');
       if (target && panel) {
         const box = target.getBoundingClientRect();
         const extra = box.bottom + 8 - panel.getBoundingClientRect().top;
@@ -762,6 +762,7 @@
     if (a.startsWith('agac')) return AM.act(a, ds);
     if (!csub && ['gear', 'skills', 'tree'].includes(a)) listScroll = $('view').scrollTop;
     if (a === 'skills') { YS.show(ds.id || charView || ST.sel); tab = 'karakter'; csub = 'skills'; $('ov').classList.add('hide'); $('view').scrollTop = 0; return render(); }
+    if (a === 'yclose') return YS.close();
     if (a === 'ysec' || a === 'yonceki' || a === 'ysonraki') { YS.act(a, ds); if (a !== 'ysec') $('view').scrollTop = 0; return; }
     if (a === 'tree') { AM.show(charView || ST.sel); csub = 'tree'; $('view').scrollTop = 0; return render(); }
     if (a === 'mtab') { mtab = ds.m; $('view').scrollTop = 0; return render(); }
@@ -856,6 +857,7 @@
       if (tab === 'karakter' && $('menu').contains(e.target) &&
           !e.target.closest('.cpanel,.akutu,#ov,button,input,textarea')) {
         if (csub === 'tree') AM.close();
+        else if (csub === 'skills') YS.close();
         else if (!csub && charView) act('closechar', e.target);
       }
       return;
@@ -872,6 +874,7 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || tab !== 'karakter' || !$('ov').classList.contains('hide') || $('menu').classList.contains('hide')) return;
     if (csub === 'tree') AM.close();
+    else if (csub === 'skills') YS.close();
     else if (!csub && charView) act('closechar', e.target);
   });
   $('pauseBtn').addEventListener('click', () => pauseMenu());
