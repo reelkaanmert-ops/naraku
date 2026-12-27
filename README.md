@@ -22,6 +22,6 @@ Misafir girişi eski tarayıcı kaydını kullanır. E-posta ile giriş yapan he
 
 ### Kurulum
 
-- Supabase Auth üzerinde e-posta ve şifre girişini ve adres doğrulamayı açın. Site URL ve izin verilen yönlendirme adreslerine `https://reelkaanmert-ops.github.io/naraku/` ekleyin.
-- Proje ekibi dışındaki oyunculara doğrulama e-postası göndermek için özel SMTP yapılandırın.
+- Supabase Auth üzerinde e-posta ve şifre girişini açın. Geliştirme sırasında doğrudan giriş için Sign In / Providers altında Confirm email kapalı kalır. E-posta sahipliği doğrulanmaz. Site URL ve izin verilen yönlendirme adreslerine `https://reelkaanmert-ops.github.io/naraku/` ekleyin.
+- İleride adres doğrulamasını etkinleştirmeden önce proje dışındaki adreslere gönderim için özel SMTP yapılandırın.
 - `js/hesap-ayar.js` dosyasında yalnızca proje URL'sini ve yayımlanabilir `sb_publishable_` anahtarını kullanın. Ayar yoksa sadece misafir girişi sunulur.
