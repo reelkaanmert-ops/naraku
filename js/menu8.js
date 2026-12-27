@@ -78,13 +78,101 @@ window.MENU8 = (() => {
   /* ---- portreler ---- */
   // Tuvali gerçek ekran pikselinde çizer: w,h CSS boyu. Dar kutuda (30 oyun pikselinden az) 22x22 yüz kullanılır.
   const ara = new Map(), ton = (b, o) => { if (!o.locked && !o.gold) return b; const n = o.locked ? 'l' : 'g'; let m = ara.get(b); if (!m) ara.set(b, m = {}); return m[n] || (m[n] = o.gold ? PX.altin(b) : on(buf(b.w, b.h), () => PX.put(b, 0, 0, { dark: 2 }))); };
+  // Menüye özel ışık ve zemin. Orijinal sprite ve savaş tamponlarına dokunma.
+  const portraits = new WeakMap();
+  function litPortrait(b, id, gold) {
+    let pair = portraits.get(b);
+    if (!pair) portraits.set(b, pair = []);
+    if (pair[+gold]) return pair[+gold];
+    const frame = document.createElement('canvas');
+    const W = frame.width = b.w, H = frame.height = b.h;
+    const ctx = frame.getContext('2d');
+    const tint = PX.GUC[id + '2'] || '#eabc65', light = PX.GUC[id + '3'] || '#fff0cc';
+    const bg = ctx.createRadialGradient(W/2, H*.42, 2, W/2, H*.42, W*.68);
+    bg.addColorStop(0, tint + 'a0'); bg.addColorStop(.65, tint + '35'); bg.addColorStop(1, '#0b0913');
+    ctx.fillStyle = '#0b0913'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+    // Yalnız dış kenara bağlı siyah alanı aç, göz ve zırh çizgileri korunsun.
+    const outside = new Uint8Array(W*H), stack = [];
+    function visit(i) {
+      if (!outside[i] && (!b.d[i] || b.d[i] === ID.k)) { outside[i] = 1; stack.push(i); }
+    }
+    for (let x=0;x<W;x++) { visit(x); visit((H-1)*W+x); }
+    for (let y=0;y<H;y++) { visit(y*W); visit(y*W+W-1); }
+    while (stack.length) {
+      const i = stack.pop();
+      if (i%W) visit(i-1);
+      if (i%W<W-1) visit(i+1);
+      if (i>=W) visit(i-W);
+      if (i<W*(H-1)) visit(i+W);
+    }
+    const src = cv(b).getContext('2d').getImageData(0,0,W,H).data;
+    const layer = ctx.getImageData(0,0,W,H), dst = layer.data;
+    const accent = [1,3,5].map(i => parseInt(tint.slice(i,i+2),16));
+    const rim = gold ? [255,186,74] : accent;
+    for (let i=0;i<b.d.length;i++) {
+      const x=i%W, y=Math.floor(i/W), j=4*i;
+      if (outside[i]) {
+        const ring = Math.round(Math.hypot(x-W/2,y-H*.42));
+        const halo = ring === 31 || (ring===34 && (x+y)%5<3);
+        for (let c=0;c<3;c++) dst[j+c]+=halo ? accent[c]*.33 : ((x*17+y*31)%113===0 ? 80 : 0);
+        continue;
+      }
+      const bevel = y>0 && b.d[i-W] !== b.d[i] && b.d[i]!==ID.k;
+      const edge = x>0 && outside[i-1] || y>0 && outside[i-W];
+      const shade = 1.08 - .24*x/W - .16*y/H + (bevel ? .17 : 0);
+      for (let c=0;c<3;c++) {
+        dst[j+c]=src[j+c]*shade + (edge ? rim[c]*.64 : x>W*.65 && b.d[i]!==ID.k ? accent[c]*.1 : 0);
+      }
+    }
+    ctx.putImageData(layer,0,0);
+    const dot = (x,y,color,w=1,h=1) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    function gem(x,y) {
+      for (let i=-3;i<=3;i++) {
+        const r=3-Math.abs(i); dot(x-r,y+i,'#2a1526',2*r+1);
+        if (r) dot(x-r+1,y+i,i<0?light:tint,2*r-1);
+      }
+      dot(x,y-1,'#fff8db',1,2);
+    }
+    if (id==='buyucu') {
+      gem(38,20);
+      for (const side of [-1,1]) {
+        for (let i=0;i<6;i++) dot(38+side*(3+i),20-Math.floor(i/2),'#ebba60');
+        for (let i=0;i<5;i++) dot(38+side*(5+i),46+Math.floor(i/2),i===0?light:'#7c49af');
+        dot(side<0?32:41,39,light,3); dot(side<0?33:42,38,'#b873ff');
+      }
+      gem(38,66);
+    } else if (id==='savasci') {
+      gem(38,26);
+      for (const x of [26,44]) {
+        dot(x,35,'#ff4829',6,2); dot(x+1,35,'#fffacb',4);
+        for (let j=0;j<3;j++) dot(x+1,43+4*j,'#2c1f2a',2,2);
+      }
+    }
+    if (gold) for (const [x,y] of [[9,24],[65,47],[17,62]]) {
+      dot(x-1,y,'#ffbb53',3);dot(x,y-2,'#ffdb86',1,5);dot(x,y,'#ffffe6');
+    }
+    return pair[+gold]=frame;
+  }
   function portre(tuval, id, o = {}) {
     const P = F8().portre?.[id], Y = F8().yuz?.[id]; if (!P && !Y) return false;
     const d = devicePixelRatio || 1, W = Math.round(tuval.clientWidth * d), H = Math.round(tuval.clientHeight * d); if (!W) return false;
     if (tuval.width !== W || tuval.height !== H) { tuval.width = W; tuval.height = H; }
-    const w = Math.ceil(W / k), h = Math.ceil(H / k), b = ton(w < 31 && Y ? Y : P || Y, o), c = tuval.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = PX.PAL.k; c.fillRect(0, 0, W, H);
-    c.drawImage(cv(b), Math.floor((w - b.w) / 2) * k, (b === Y || b.h < 30 ? Math.floor((h - b.h) / 2) : Math.min(0, Math.round((h - b.h) * (o.ay ?? .25)))) * k, b.w * k, b.h * k);
-    if (o.shade) { c.fillStyle = PX.PAL.k; const n = 30; for (let y = 0; y < n; y++) for (let x = 0; x < w; x++) if (PX.bay(x, y) + .5 < y / n * 2.4) c.fillRect(x * k, (h - n + y) * k, k, k); }
+    const compact = W/k < 31 && Y, b = compact || P || Y;
+    const c = tuval.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = PX.PAL.k; c.fillRect(0,0,W,H);
+    if (b === Y) {
+      const size = Math.min(W/b.w,H/b.h);
+      c.drawImage(cv(ton(b, {locked:o.locked})),Math.round((W-size*b.w)/2),Math.round((H-size*b.h)/2),Math.round(size*b.w),Math.round(size*b.h));
+    } else {
+      const art = litPortrait(b,id,!!o.gold);
+      const scale = Math.max(W/b.w,H/b.h);
+      const sw = Math.min(b.w,Math.round(W/scale)), sh = Math.min(b.h,Math.round(H/scale));
+      const y = Math.round((b.h-sh)*.26);
+      c.drawImage(art,Math.floor((b.w-sw)/2),y,sw,sh,0,0,W,H);
+      if (o.locked) { c.fillStyle='#08061088'; c.fillRect(0,0,W,H); }
+    }
     return true;
   }
 
