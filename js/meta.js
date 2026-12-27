@@ -394,7 +394,7 @@
   function goTab(id) {
     if (endSlide) endSlide();
     const T = Object.keys(NAVI), dir = Math.sign(T.indexOf(id) - T.indexOf(tab)), old = $('view');
-    tab = id; csub = null; if (id === 'pet') PU.show();
+    tab = id; csub = null; charView = null; if (id === 'pet') PU.show();
     if (!dir || !old.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) { old.scrollTop = 0; return render(); }
     const nw = old.cloneNode(false), { offsetTop: y, offsetWidth: w, offsetHeight: h } = old;
     old.before(nw); // $('view') artık yenisi; eskisi stilini korusun diye kimliği kayma bitene kadar durur
@@ -420,6 +420,15 @@
     else if (tab === 'pet') v.innerHTML = PU.view();
     else if (tab === 'gorevler') v.innerHTML = viewQuests();
     else v.innerHTML = viewChar();
+    // Panel açıldığında dokunulan kartı veya düğümü panelin üzerinde tut.
+    if (tab === 'karakter') {
+      const target = v.querySelector('.cc.sel,.dg.sec'), panel = v.querySelector('.cpanel,.akutu');
+      if (target && panel) {
+        const box = target.getBoundingClientRect();
+        const extra = box.bottom + 8 - panel.getBoundingClientRect().top;
+        if (extra > 0) v.scrollTop += extra;
+      }
+    }
     drawFigs(slide === true); MENU8.anaDuvar(); PU.pics();
     document.querySelectorAll('.starCv').forEach(cv => R.portrait(cv, cv.dataset.id, false, charById(cv.dataset.id).c));
   }
@@ -523,32 +532,33 @@
   }
   // karakter kartı durumu
   const canUp = id => { const c = charById(id), s = ST.chars[id]; return s.lv < 1 ? s.cards >= c.unlock : s.lv < 20 && s.cards >= LV_CARDS[s.lv] && ST.gold >= LV_GOLD[s.lv]; };
+  let listScroll = 0;
   function viewChar() {
-    if (!charView || !ST.chars[charView]) charView = ST.sel;
+    if (!ST.chars[charView]) charView = null;
     if (csub === 'gear') return viewGear();
     if (csub === 'tree') return AM.view();
     if (csub === 'skills') return YS.view();
-    const id = charView, c = charById(id), st = ST.chars[id], L = st.lv, locked = L < 1;
+    const id = charView || ST.sel, c = charById(id), st = ST.chars[id], L = st.lv, locked = L < 1;
     const list = CHARS.filter(x => cfilt === 'tum' || (cfilt === 'acik') === (ST.chars[x.id].lv >= 1));
     const cardT = x => { const s = ST.chars[x.id], lk = s.lv < 1, [a, b2] = rcol(x), need = lk ? x.unlock : s.lv >= 20 ? 0 : LV_CARDS[s.lv], v = need ? Math.min(s.cards, need) : 1, full = need ? s.cards >= need : true;
-      return `<button class="tile cc ${x.id === id ? 'sel' : ''}" data-cv="${x.id}" style="--rb:${rcol(x)[0]}" aria-label="${x.n}">
+      return `<button class="tile cc ${x.id === charView ? 'sel' : ''}" data-cv="${x.id}" aria-expanded="${x.id === charView}" style="--rb:${rcol(x)[0]}" aria-label="${x.n}">
         ${cvCard(x.id, 1)}<span class="tl" ${lk ? `style="color:${rcol(x)[0] === '#5d7a96' ? '#9fb3c4' : RAR[x.rar].c}"` : ''}>${lk ? RAR[x.rar].n : 'Sv. ' + s.lv}</span>
         ${canUp(x.id) ? `<span class="up" aria-label="${lk ? 'Açılabilir' : 'Yükseltilebilir'}">${MENU8.img(IKON8.ok)}</span>` : lk ? lockBadge : ''}
         <span class="cb"><i style="width:${v / (need || 1) * 100}%;background:${full ? '#b3262d' : '#7a6a50'}"></i><span>${need ? fmt(s.cards) + '/' + need + '' : 'MAKS'}</span></span>
-        <span class="cn lo">${x.n}</span></button>`; };
+        <span class="cn lo${x.n.length >= 8 ? ' long-name' : ''}">${x.n}</span></button>`; };
     const slotT = sl => { const it = ST.inv.find(x => x.u === ST.eq[sl.id]); return `<span class="tile slot" style="border-color:${it ? RAR[it.r].c : '#3a343a'}" title="${sl.n}${it ? '' : ' boş'}">${it ? GI.gear(it.s, it.d || 0, it.r) : '+'}</span>`; };
     const [a, b2] = rcol(c), needC = LV_CARDS[L], needG = LV_GOLD[L];
     const upBtn = locked ? `<button class="tile pb green" data-act="unlock" data-id="${id}" ${st.cards < c.unlock ? 'disabled' : ''}><span class="lo">Kilidi aç ${Math.min(st.cards, c.unlock)}/${c.unlock}</span></button>`
       : L >= 20 ? `<span class="tile pb gray"><span class="lo">En yüksek</span></span>` : `<button class="tile pb green" data-act="lvup" data-id="${id}" ${st.cards < needC || ST.gold < needG ? 'disabled' : ''}><span class="lo">Yükselt · ${fmt(needG)}</span></button>`;
     return `<div class="chead"><span class="lo" style="font-size:22px">KARAKTERLER</span><div class="row" style="gap:6px">${[['tum', 'Tümü'], ['acik', 'Açık'], ['kilit', 'Kilitli']].map(([k, n]) => `<button class="tile fb ${cfilt === k ? 'on' : ''}" data-act="filt" data-f="${k}">${n}</button>`).join('')}</div></div>
       <div class="cgrid">${list.map(cardT).join('') || '<p class="sub">Burada karakter yok.</p>'}</div>
-      <div class="cpanel"><button class="tile ptile" data-act="info" style="--rb:${rcol(c)[0]}" aria-label="${c.n} bilgileri">${cvCard(id)}<span class="ib">i</span></button>
+      ${charView ? `<div class="cpanel"><button class="panel-close" data-act="closechar" aria-label="Karakter ayrıntılarını kapat">×</button><button class="tile ptile" data-act="info" style="--rb:${rcol(c)[0]}" aria-label="${c.n} bilgileri">${cvCard(id)}<span class="ib">i</span></button>
         <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
           <div class="row" style="justify-content:space-between"><span class="lo" style="font-size:20px">${c.n.toLocaleUpperCase('tr-TR')}</span><span class="sub" style="font-size:12px">${locked ? 'Kilitli' : 'Güç ' + fmt(power(id))}</span></div>
           <div class="row" style="gap:6px">${SLOTS.map(slotT).join('')}${OU.mini(id)}${petBtn('slot pslot')}</div>
           <div class="row uclu"><button class="tile pb blue" data-act="gear"><span class="lo">Ekipman</span></button><button class="tile pb blue" data-act="skills"><span class="lo">Yetenekler</span></button>${AM.has(id) ? `<button class="tile pb blue" data-act="tree"><span class="lo">Ağaç</span>${AM.free(id) > 0 ? `<span class="nb" aria-label="boş puan">${AM.free(id)}</span>` : ''}</button>` : ''}</div>
           <div class="row">${upBtn}</div>
-        </div></div>`;
+        </div></div>` : ''}`;
   }
   // karakter bilgisi penceresi
   function infoModal(id) {
@@ -750,6 +760,7 @@
     if (a.startsWith('pet')) return PU.act(a, ds);
     if (a.startsWith('oz')) return OU.act(a, ds);
     if (a.startsWith('agac')) return AM.act(a, ds);
+    if (!csub && ['gear', 'skills', 'tree'].includes(a)) listScroll = $('view').scrollTop;
     if (a === 'skills') { YS.show(ds.id || charView || ST.sel); tab = 'karakter'; csub = 'skills'; $('ov').classList.add('hide'); $('view').scrollTop = 0; return render(); }
     if (a === 'ysec' || a === 'yonceki' || a === 'ysonraki') { YS.act(a, ds); if (a !== 'ysec') $('view').scrollTop = 0; return; }
     if (a === 'tree') { AM.show(charView || ST.sel); csub = 'tree'; $('view').scrollTop = 0; return render(); }
@@ -758,9 +769,14 @@
     if (a === 'kabus') { ST.kabus.sec = +ds.k; Store.save(); return render(); }
     if (a === 'play') return MODES.find(m => m.id === mode).open && play();
     if (a === 'prev' || a === 'next') { const open = CHARS.filter(c => isOpen(c.id)), i = open.findIndex(c => c.id === ST.sel); ST.sel = open[(i + (a === 'next' ? 1 : open.length - 1)) % open.length].id; Store.save(); return render(); }
-    if (a === 'filt') { cfilt = ds.f; return render(); }
+    if (a === 'closechar') { charView = null; return render(); }
+    if (a === 'filt') { charView = null; cfilt = ds.f; $('view').scrollTop = 0; return render(); }
     if (a === 'gear') { csub = 'gear'; $('view').scrollTop = 0; return render(); }
-    if (a === 'back') { if (csub === 'skills') charView = YS.cur(); csub = null; return render(); }
+    if (a === 'back') {
+      charView = null; csub = null; render();
+      $('view').scrollTop = listScroll;
+      return;
+    }
     if (a === 'info') return infoModal(charView || ST.sel);
     if (a === 'settings') { gelen = null; return settingsModal(); }
     if (Hesap.gm && ['kkopya', 'kyukle', 'kbak', 'kyaz'].includes(a)) return;
@@ -834,15 +850,30 @@
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-act],[data-tab],[data-q],[data-cv],.dg'); if (!t || t.disabled) return;
+    // #view da data-tab taşır. Boş alana dokunmak sekmeyi yeniden açmamalı.
+    const t = e.target.closest('[data-act],button[data-tab],[data-q],[data-cv],.dg');
+    if (!t) {
+      if (tab === 'karakter' && $('menu').contains(e.target) &&
+          !e.target.closest('.cpanel,.akutu,#ov,button,input,textarea')) {
+        if (csub === 'tree') AM.close();
+        else if (!csub && charView) act('closechar', e.target);
+      }
+      return;
+    }
+    if (t.disabled) return;
     if (t.classList.contains('dg')) return act('agacnode', t);
     if (t.dataset.tab) return goTab(t.dataset.tab);
     if (t.dataset.q) { qtab = t.dataset.q; return render(); }
-    if (t.dataset.cv) { charView = t.dataset.cv; return render(); }
+    if (t.dataset.cv) { charView = charView === t.dataset.cv ? null : t.dataset.cv; return render(); }
     if (t.dataset.act === 'closeov2') { $('ov').classList.add('hide'); return; }
     act(t.dataset.act, t);
   });
   document.addEventListener('keydown', e => { const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.dg'); if (g) { e.preventDefault(); const i = g.dataset.i; act('agacnode', g); document.querySelector(`.dg[data-i="${i}"]`)?.focus({ preventScroll: true }); } });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || tab !== 'karakter' || !$('ov').classList.contains('hide') || $('menu').classList.contains('hide')) return;
+    if (csub === 'tree') AM.close();
+    else if (!csub && charView) act('closechar', e.target);
+  });
   $('pauseBtn').addEventListener('click', () => pauseMenu());
   addEventListener('pagehide', () => { keepRun(); Store.save(true); }); setInterval(keepRun, 1000);
 
@@ -859,6 +890,6 @@
     rollover();
     if (Hesap.gm) Store.save(true);
     $('load').classList.add('hide'); $('menu').classList.remove('hide');
-    render(); if (Hesap.gm) toast('GM · Yerel deneme modu'); if (!halfRun() && !loginPopup()) AM.intro(); setTimeout(warmUp, 400);
+    render(); if (!halfRun() && !loginPopup()) AM.intro(); setTimeout(warmUp, 400);
   })();
 }
