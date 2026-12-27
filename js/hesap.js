@@ -5,7 +5,7 @@ const Hesap = (() => {
   const byId = id => document.getElementById(id);
   const panel = byId('hesap'), form = byId('oturum'), status = byId('bildirim');
   const email = byId('eposta'), password = byId('sifre'), confirm = byId('tekrar');
-  let userId = '', token = '', busy = false;
+  let gm = false, userId = '', token = '', busy = false;
 
   async function request(path, body, bearer) {
     const controller = new AbortController();
@@ -52,6 +52,33 @@ const Hesap = (() => {
         resolve();
       }
       byId('misafir').onclick = () => { if (!busy) finish(); };
+      // Yerel test profili. Kod yalnızca arayüz içindir, sunucu yetkisi vermez.
+      const gmForm = byId('gm-form'), gmButton = byId('gm-sec'), pin = byId('gm-kod');
+      gmButton.onclick = () => {
+        if (busy) return;
+        const opening = gmForm.hidden;
+        form.hidden = opening || !enabled;
+        gmForm.hidden = !opening;
+        gmButton.textContent = opening ? 'Geri dön' : 'GM girişi';
+        gmButton.setAttribute('aria-expanded', String(opening));
+        password.value = confirm.value = pin.value = '';
+        status.textContent = '';
+        if (opening) pin.focus();
+        else if (enabled) email.focus();
+      };
+      gmForm.onsubmit = event => {
+        event.preventDefault();
+        if (busy || gmForm.hidden) return;
+        const valid = pin.value === '0000';
+        pin.value = '';
+        if (!valid) {
+          status.textContent = 'GM kodu hatalı.';
+          pin.focus();
+          return;
+        }
+        gm = true;
+        finish();
+      };
       toggle.onclick = () => {
         signup = !signup;
         status.textContent = '';
@@ -106,6 +133,6 @@ const Hesap = (() => {
     }
     location.reload();
   }
-  return { enter, leave, get signedIn() { return !!userId; },
-    key: name => userId ? name + ':' + userId : name };
+  return { enter, leave, get gm() { return gm; }, get signedIn() { return !!userId; },
+    key: name => gm ? name + ':gm-local' : userId ? name + ':' + userId : name };
 })();
