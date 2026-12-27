@@ -21,6 +21,8 @@ const Hesap = (() => {
       const data = await res.json().catch(() => ({}));
       const errors = {
         email_not_confirmed: 'Önce e-postandaki bağlantıyla hesabını doğrula.',
+        user_already_exists: 'Bu adresle kayıt yapılamadı. Hesabın varsa giriş yap.',
+        email_exists: 'Bu adresle kayıt yapılamadı. Hesabın varsa giriş yap.',
         weak_password: 'Daha güçlü bir şifre seç.',
         email_address_invalid: 'E-posta adresini kontrol et.',
         invalid_credentials: 'E-posta veya şifre hatalı.'
