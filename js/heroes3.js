@@ -176,7 +176,7 @@
       init() { st.dol = 0; st.kiv = 0; st.kor = []; st.bas_ = 0; st.basT = 0; st.lav = 0; },
       enc: () => L('derin') ? 4 : 3,
       koni(x, y, a, r, half, d, k, o = {}) {
-        fx('alev', x, y, .5, { a, r, half, kd: k }); let n = 0;
+        fx('alev', x, y, .5, { a, r, half, kd: k, dragon: Math.sign(x - P().x) }); let n = 0;
         for (const e of near(x, y, r)) if (aci(e, x, y, a) <= half || (e.x - x) ** 2 + (e.y - y) ** 2 < 26 * 26) { const c = e.hp > 0; A.hurt(e, d, { canCrit: true, kb: 6 + k * 8, from: { x, y }, ...o }); if (c && e.hp <= 0) n++; }
         if (L('kor')) for (const q of [.35, .65, .92]) { if (st.kor.length > 40) st.kor.shift(); st.kor.push({ x: x + cos(a) * r * q, y: y + sin(a) * r * q, r: 14 + r * q * Math.tan(min(.8, half)) * .42, t: M('kor') ? 5 : 3 }); }
         return n;
