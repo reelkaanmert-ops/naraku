@@ -604,8 +604,9 @@
   }
   function settingsModal() {
     $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
-      <button class="btn alt" data-act="oturum" style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
-      <p class="sub" style="text-align:left">Bilgisayarda: WASD ya da oklarla hareket, 1-4 ile kart seçimi, Esc ile duraklat.</p>
+      <button class="btn" data-act="yama" style="width:100%">Yama notları · ${SURUM}</button>
+      <button class="btn alt" data-act="oturum"  style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
+      <p class="sub" style="text-align:left">WASD veya oklarla hareket et ve kartlar arasında gezin. Enter veya Boşluk ile onayla. Savaşta aynı tuşlarla duraklat.</p>
       ${Hesap.gm ? '<p class="sub">GM · Sınırsız altın ve elmas. Test kaydı aktarılamaz.</p>' : `
       <p class="sub" style="text-align:left">Kaydını metin olarak kopyalayıp başka bir cihazda ya da oyunun öbür adresinde yükleyebilirsin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><button class="btn alt" data-act="kkopya">Kaydı kopyala</button><button class="btn alt" data-act="kyukle">Kaydı yükle</button></div>
       ${!window.claude?.use && /iPhone|iPad/.test(navigator.userAgent) ? '<p class="sub" style="text-align:left">Safari, bir hafta açılmayan oyunun kaydını silebilir. Oyunu ana ekrana eklersen silinmez. Orada kayıt baştan başlar, bu yüzden önce kaydını kopyala.</p>' : ''}
@@ -668,9 +669,10 @@
     const sm = Game.state.skMap, OK_ = MENU8.img(IKON8.yukari);
     const kart = (i, cls, id, kose, h3, ic) => `<button class="pick ${cls}" data-pick="${i}"><span class="res">${YG.img(id)}</span><span class="yaz"><h3>${h3}</h3>${ic}</span>${kose}</button>`;
     $('ov').innerHTML = `<h1>${title || 'Level ' + plv + '!'}</h1><p class="mute">Bir yetenek seç</p><div class="picks">${cards.map((cd, i) => {
-      if (cd.fusion) { const f = cd.fusion; return kart(i, 'fus', f.id, '<span class="kose bir">Birleşim</span>', f.n, `<p>${f.d}</p><span class="es">${YG.img(f.a)}+${YG.img(f.b)}</span>`); }
+      if(cd.swap)return kart(i,'',cd.sk.id,'<span class="kose yeni">Değiştir</span>',cd.sk.n,'<p>'+cd.swap.n+' Sv '+Game.state.p.sk[cd.swap.id]+' gider. '+cd.sk.n+' Sv '+cd.lv+' gelir.</p>');
+      if (cd.fusion) { const f = cd.fusion; return kart(i, 'fus', f.icon||f.id, '<span class="kose bir">Birleşim</span>', f.n, `<p>${f.d}</p><span class="es">${YG.img(f.a)}+${YG.img(f.b)}</span>`); }
       if (cd.special) { const p = cd.special === 'potion'; return kart(i, '', p ? 'iksir' : 'altin50', '', p ? 'Can iksiri' : '50 altın', `<p>${p ? 'Canın %30\'u dolar.' : 'Oyun sonunda eklenir.'}</p>`); }
-      const s = cd.sk, old = Game.state.p.sk[s.id] || 0, m = cd.lv === (Game.state.tree.key.usta === s.id ? 4 : 5), F = D.FUSIONS[ch.id], mate = !Game.state.fuse?.on && F && (s.id === F.a ? F.b : s.id === F.b ? F.a : null);
+      const s = cd.sk, old = Game.state.p.sk[s.id] || 0, m = cd.lv === (Game.state.tree.key.usta === s.id ? 4 : 5), F = YOLLAR.paths[ch.id]?.find(f=>f.a===s.id||f.b===s.id)||D.FUSIONS[ch.id], mate = !Game.state.fuse?.on && F && (s.id === F.a ? F.b : s.id === F.b ? F.a : null);
       const kose = m ? '<span class="kose ust">Ustalık</span>' : old ? `<span class="kose yuk" aria-label="Geliştirme, seviye ${cd.lv}">${OK_}Sv ${cd.lv}</span>` : '<span class="kose yeni">Yeni</span>';
       const ic = (m ? `<p>${s.m}</p>` : `<p>${s.d}</p>`) + (old ? `<span class="deg">${s.v[old - 1]} <span aria-hidden="true">›</span> <b>${s.v[cd.lv - 1]}</b></span>` : '')
         + (mate ? `<span class="es">${YG.img(mate)}<span>${sm[mate].n} ile birleşir</span></span>` : '')
@@ -711,9 +713,10 @@
     if (!$('ov').classList.contains('hide')) return;
     $('ov').dataset.mode = 'pause'; Game.setPaused(true);
     const el = (id, n, b, c = '') => `<div class="${c}"><span class="k">${YG.img(id)}<b>${b}</b></span>${n}</div>`;
-    const sk = (S.fuse?.on ? el(S.fuse.f.id, S.fuse.f.n, '★', 'fus') : '') + Object.keys(S.p.sk).map(id => el(id, S.skMap[id].n, S.p.sk[id])).join('');
+    const sk = (S.fuse?.on ? el(S.fuse.f.icon||S.fuse.f.id, S.fuse.f.n, '★', 'fus') : '') + Object.keys(S.p.sk).map(id => el(id, S.skMap[id].n, S.p.sk[id])).join('');
     $('ov').innerHTML = `<div class="modal"><h2>Duraklatıldı</h2><p class="mute">Dalga ${S.wave} · ${S.kills} canavar</p>${sk ? `<div class="eldeki">${sk}</div>` : '<p class="mute">Henüz yetenek yok</p>'}
-      <button class="btn" data-act="resume" style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
+      ${Hesap.gm && S.route && !S.fuse.on ? '<p>GM · Bir yol dene</p>'+YOLLAR.paths[S.ch.id].map(f=>'<button class="btn alt" style="width:100%;margin-bottom:6px" data-act="gmroute" data-id="'+f.id+'">'+f.n+'</button>').join('') : ''}
+      <button class="btn" data-act="resume"  style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
     $('ov').classList.remove('hide');
   }
   function victory(res) {
@@ -785,12 +788,17 @@
       return;
     }
     if (a === 'info') return infoModal(charView || ST.sel);
+    if(a==='yama')return showResult('Yama '+SURUM,YAMA);
     if (a === 'settings') { gelen = null; return settingsModal(); }
     if (Hesap.gm && ['kkopya', 'kyukle', 'kbak', 'kyaz'].includes(a)) return;
     if (a === 'kkopya') return kayitKopya(); if (a === 'kyukle') return kayitYukle(); if (a === 'kbak') return kayitBak(); if (a === 'kyaz') return kayitYaz();
     if (a === 'unlock') { const id = ds.id, st = ST.chars[id], c = charById(id); if (st.lv >= 1 || st.cards < c.unlock) return; st.cards -= c.unlock; st.lv = 1; Store.save(); toast(c.n + ' açıldı! Ana ekranda seçebilirsin.'); return render(); }
     if (a === 'closeov') { $('ov').classList.add('hide'); if (!loginPopup() && !AM.intro()) render(); return; }
     if (a === 'login') { const i = ST.login.n % 7; const r = LOGIN[i]; const got = give({ ...r, gear: r.rare ? 1 : undefined }); ST.login.n++; ST.login.last = dkey(); Store.save(); $('ov').classList.add('hide'); toast('Giriş ödülü: ' + got); render(); AM.intro(); return; }
+    if(a==='gmroute'){
+      if(!Game.gmRoute(ds.id)){el.textContent='Yuva dolu';return}
+      a='resume';
+    }
     if (a === 'resume') { $('ov').classList.add('hide'); $('ov').dataset.mode = ''; Game.setPaused(false); return; }
     if (a === 'quit') { $('ov').classList.add('hide'); $('ov').dataset.mode = ''; const S = Game.state; Game.lastBonus = S.bonusGold || 0; return endRun({ ...resultOf(S), dead: false }); }
     if (a === 'endless') { $('ov').classList.add('hide'); Game.continueEndless(); return; }
