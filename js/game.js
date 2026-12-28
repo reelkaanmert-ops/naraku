@@ -21,6 +21,7 @@ window.Game = (() => {
     new ResizeObserver(resize).observe(cv.parentElement); resize();
     addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.key === 'Escape' && S && !S.over) cb.onPause(true); if (/^[1-4]$/.test(e.key) && cb.onKey) cb.onKey(+e.key); });
     addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
+    addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
     cv.addEventListener('pointerdown', e => {
       if (!S || joy.on) return; const [x, y] = pos(e);
