@@ -1,5 +1,5 @@
 // 8 bit zindan zemini. ZEMIN8(tohum), js/zemin.js ile aynı kapı: ground, ahead, props. px.js ve art.js'ten sonra yüklenir.
-// Dünya biriminden oyun pikseline geçişi tuvalin dönüşümünden okur. Zemin parça parça, dört ışık tonunda bir kez üretilir; karede yalnız hazır parçalar basılır.
+// Dünya biriminden oyun pikseline geçişi tuvalin dönüşümünden okur. Zemin parça parça, kendi tuvalinde bir kez üretilir; karede yalnız hazır parçalar basılır.
 window.ZEMIN8 = seed => {
   const { ID, DK, PAL, bay, buf, on, px, rect, line, poly, ell, put, outline } = PX, F = Math.floor, R = Math.round, TS = 28, TH = 18, CW = TS * 8, CH_ = TH * 12;
   const h = (x, y, k) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + seed, 2147483629); n = Math.imul(n ^ (n >>> 13), 1274126177); n = Math.imul(n ^ (n >>> 16), 2246822519); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
@@ -42,26 +42,21 @@ window.ZEMIN8 = seed => {
     mezar(r) { for (let i = 0; i < 3; i++) { const x = 64 + i * 34, y = 84; rect(x + 1, y + 1, 24, 46, 'k'); rect(x - 1, y - 1, 24, 46, 'k'); rect(x, y, 22, 44, 'S'); rect(x, y, 22, 1, 'g'); rect(x, y, 1, 44, 'g'); rect(x + 21, y + 1, 1, 43, 's'); rect(x + 1, y + 42, 21, 2, 's'); rect(x + 9, y + 7, 4, 24, 'd'); rect(x + 5, y + 13, 12, 4, 'd'); if (r(i) < .5) { line(x + 2, y + 27, x + 9, y + 34, 'k'); line(x + 9, y + 34, x + 20, y + 30, 'k'); line(x + 9, y + 35, x + 12, y + 42, 'k'); } for (let q = 0; q < 6; q++) px(x + 2 + r(i * 9 + q + 20) * 18, y + 36 + r(i * 9 + q + 60) * 6, 'C'); } },
   };
   const ADLAR = Object.keys(BUYUK), TUV = b => { const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; PX.blit(b, c.getContext('2d')); return c; };
-  // Dört ışık seviyesi tek pikselde bitişik tutulur.
-  const tonlar = RAMP.map(r => [0, 1, 2, 3, 4].map(t =>
-    [1, 0, -1, -2].map(d => r[Math.max(0, t + 2 + d)])));
   function uret(cx, cy) {
     const X0 = cx * CW, Y0 = cy * CH_, n = CW * CH_, b = buf(CW, CH_);
-    const renk = new Uint8Array(n * 4);
-    // Taş deseni  gürültüsü taş başına bir kez hesaplanır.
+    const renk = b.d;
+    // Taş deseni ve bölge taş başına bir kez hesaplanır.
     for (let y = 0; y < CH_; y += TH) {
       const j = (Y0 + y) / TH, of = mod(j, 2) ? TS >> 1 : 0;
       for (let x = -of; x < CW; x += TS) {
         const i = (X0 + x + of) / TS, q = h(i, j, 1);
         const karo = KARO[q > .62 ? F(h(i, j, 2) * 8) : [0, 2, 4, 7][F(q * 6.4) & 3]];
-        const pal = tonlar[bolge(i, j)], golge = h(i, j, 4) > .8 ? 1 : 0;
+        const pal = RAMP[bolge(i, j)], golge = h(i, j, 4) > .8 ? 1 : 0;
         const start = Math.max(0, -x), end = Math.min(TS, CW - x);
         for (let v = 0; v < TH; v++) {
-          let k = ((y + v) * CW + x + start) * 4;
-          for (let u = start; u < end; u++, k += 4) {
-            const t = pal[karo[v * TS + u] - golge];
-            if (!t) continue;
-            renk[k] = t[0]; renk[k+1] = t[1]; renk[k+2] = t[2]; renk[k+3] = t[3];
+          let k = ((y + v) * CW + x + start);
+          for (let u = start; u < end; u++, k++) {
+            renk[k] = pal[karo[v * TS + u] - golge + 2];
           }
         }
       }
@@ -77,14 +72,10 @@ window.ZEMIN8 = seed => {
         else if (z < .44) { const X = F(x), Y = F(y); line(X, Y + 1, X + 10, Y + 5, 'k'); line(X, Y, X + 10, Y + 4, 'B'); rect(X - 1, Y - 1, 2, 3, 'B'); rect(X + 10, Y + 3, 2, 3, 'B'); }
       }
     });
-    for (let i = 0; i < n; i++) if (b.d[i]) {
-      const k = i * 4, c = b.d[i];
-      renk[k] = renk[k+1] = c; renk[k+2] = DK[c]; renk[k+3] = DK[DK[c]];
-    }
-    return renk;
+    return TUV(b);
   }
   const cache = new Map();
-  const parca = (i, j) => { const k = i + ',' + j; let v = cache.get(k); if (v) { cache.delete(k); cache.set(k, v); return v; } v = uret(i, j); cache.set(k, v); if (cache.size > 16) cache.delete(cache.keys().next().value); return v; };
+  const parca = (i, j) => { const k = i + ',' + j; let v = cache.get(k); if (v) { cache.delete(k); cache.set(k, v); return v; } v = uret(i, j); cache.set(k, v); if (cache.size > 32) cache.delete(cache.keys().next().value); return v; };
 
   /* ---- ayakta duran süsler: 104 piksellik karelerde en çok bir tane ---- */
   const G = 104, SUS = (i, j) => { if (!i && !j) return null; const r = h(i, j, 11); if (r > .5) return null; const x = i * G + 18 + F(h(i, j, 12) * 68), y = j * G + 22 + F(h(i, j, 13) * 64); return { x, y, i, j, k: r < .19 ? 'mangal' : r < .26 ? 'mum' : r < .36 ? 'sutun' : r < .45 ? 'mezar' : 'kazik' }; };
@@ -108,52 +99,52 @@ window.ZEMIN8 = seed => {
 
   // Ekran boyutu değişene kadar her pikselin ışık seviyesi sabittir.
   let ms = null;
+  // Sabit ışık katmanını yalnızca ekran boyutu değiştiğinde üret.
   function maskeler(w, H) {
-    if (ms && ms.w === w && ms.h === H) return ms;
-    const mask = new Uint8Array(w * H), cv = document.createElement('canvas');
-    cv.width = w; cv.height = H;
-    const ctx = cv.getContext('2d'), im = ctx.createImageData(w, H);
-    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
-      const a = x - w / 2, b = y - H * .55, q = bay(x, y);
-      const d = R(((a / (w * .62)) ** 2 + (b / (H * .56)) ** 2) * 1.7 - .45 + q * .5);
-      mask[y*w+x] = d >= 2 ? 3 : d >= 1 ? 2 : Math.hypot(a, (b + 4) * 1.35) + q * 14 < 40 ? 0 : 1;
+    if (ms && ms.width===w && ms.height===H) return ms;
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=H;
+    const ctx=cv.getContext('2d'), im=ctx.createImageData(w,H);
+    for(let y=0;y<H;y++) for(let x=0;x<w;x++){
+      const a=x-w/2, b=y-H*.55, q=bay(x,y);
+      const d=R(((a/(w*.62))**2+(b/(H*.56))**2)*1.7-.45+q*.5);
+      const i=(y*w+x)*4;
+      if(d>=1){im.data[i+2]=10;im.data[i+3]=d>=2?158:84}
+      else if(Math.hypot(a,(b+4)*1.35)+q*14<40){
+        im.data[i]=255; im.data[i+1]=189; im.data[i+2]=94; im.data[i+3]=19;
+      }
     }
-    return ms = { w, h:H, mask, cv, ctx, im, pixels:new Uint32Array(im.data.buffer) };
+    ctx.putImageData(im,0,0);
+    return ms=cv;
   }
   // dünya -> piksel: kök noktası ve ölçek tuvalin dönüşümünden
   const cevir = c => { const m = c.getTransform(); return { k: m.a, ox: R(m.e), oy: R(m.f), w: c.canvas.width, h: c.canvas.height }; };
   const duz = (c, f) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; f(); c.restore(); };
-  function ser(m, X, Y) {
-    if (X === m.x && Y === m.y) return;
-    const { w, h, pixels, mask } = m, rgb = PX.RGB;
-    for (let j = F(Y / CH_); j * CH_ < Y + h; j++) {
-      for (let i = F(X / CW); i * CW < X + w; i++) {
-        const tile = parca(i,j), dx = i * CW - X, dy = j * CH_ - Y;
-        const left = Math.max(0, dx), right = Math.min(w, dx + CW), bottom = Math.min(h, dy + CH_);
-        for (let y = Math.max(0, dy); y < bottom; y++) {
-          let k = ((y - dy) * CW + left - dx) * 4;
-          for (let p = y*w + left, end = y*w + right; p < end; p++, k += 4) {
-            const tone = mask[p], color = tile[k + tone];
-            pixels[p] = color ? rgb[color] : tone === 1 ? 0 : 0xff000000;
-          }
-        }
-      }
-    }
-    m.ctx.putImageData(m.im, 0, 0);
-    m.x = X; m.y = Y;
+  // Kamera hareketi için taşları tekrar hesaplama. Hazır tuvalleri kaydır.
+  function ser(c, X, Y, w, h) {
+    for(let j=F(Y/CH_);j*CH_<Y+h;j++)
+      for(let i=F(X/CW);i*CW<X+w;i++)
+        c.drawImage(parca(i,j),i*CW-X,j*CH_-Y);
   }
   let son = null;
   return {
     ground(c, x, y, w, H, t) {
       const v = son = cevir(c), X = -v.ox, Y = -v.oy, m = maskeler(v.w, v.h);
       duz(c, () => {
-        ser(m, X, Y);
-        c.drawImage(m.cv, 0, 0);
+        ser(c, X, Y, v.w, v.h);
+        c.drawImage(m, 0, 0);
         tara(X, Y, v.w, v.h, s => { if (s.k === 'mangal') { const a = ates(s)[kare(t + s.x, 3, 6)]; c.drawImage(a.cv, a.x - X, a.y - Y); } });
       });
     },
     // hareket yönündeki komşu parçayı önceden hazırlar; karede en çok bir tane
-    ahead(x, y, w, H, vx, vy) { if (!son) return; const X = -son.ox, Y = -son.oy, i = F((X + (vx > 0 ? son.w + 60 : vx < 0 ? -60 : son.w / 2)) / CW), j = F((Y + (vy > 0 ? son.h + 60 : vy < 0 ? -60 : son.h / 2)) / CH_); for (const [a, b] of [[i, F((Y + son.h / 2) / CH_)], [F((X + son.w / 2) / CW), j], [i, j]]) if (!cache.has(a + ',' + b)) { parca(a, b); return; } },
+    ahead(x,y,w,h,vx,vy) {
+      if(!son)return;
+      const X=-son.ox,Y=-son.oy;
+      const x0=F((X+(vx<0?-64:0))/CW), x1=F((X+son.w+(vx>0?64:0))/CW);
+      const y0=F((Y+(vy<0?-64:0))/CH_), y1=F((Y+son.h+(vy>0?64:0))/CH_);
+      for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+        if(!cache.has(i+','+j)){parca(i,j);return}
+      }
+    },
     props(x, y, w, H, t) {
       if (!son) return []; const o = [], X = -son.ox, Y = -son.oy; tara(X, Y, son.w, son.h, s => o.push({ y: s.y / son.k, prop: 1, body: c => duz(c, () => {
         const u = s.x - X, v = s.y - Y;
