@@ -30,9 +30,43 @@
     damga(f, k, x, y) { halk(x, y, 4 + 5 * out(k), 2, g(2), k); if (k < .7) { halk(x, y, 3, 1, g(3)); cizgi(x - 2, y - 1, x + 2, y + 1, 1, g(3)); } sac(x, y, k, 5, 9, [g(2), g(1)], 4); },
     patla(f, k, x, y) { const r = k_(f.r); if (k < .15) elips(x, y - 3, r * .6, r * .5, 'w'); isik(x, y, r, r * .7, g(1), 1 - k); elips(x, y, r * out(k), r * .7 * out(k), (dx, dy, v) => { const D_ = Math.sqrt(v), n = .86 + .14 * puruz(atan2(dy, dx), f.x); return D_ > n || D_ < k * 1.1 - .1 ? 0 : D_ > n - .16 ? g(1) : D_ > k * .8 + .2 ? g(2) : g(3); }, 1.7 * (1 - k)); sac(x, y, k, 9, r * 1.15, [g(3), g(2), 'y'], 9); },
     dalga(f, k, x, y) { const r = k_(f.r) * out(k); halk(x, y, r, 2, g(2), k); halk(x, y, r, 1, g(3), k); halk(x, y, r * .75, 1, g(1), k); },
-    alev(f, k, x, y) { const L = k_(f.r), bas_ = sik(k / .4), son = sik((k - .55) / .45), a = f.a, ca = cos(a), sa = sin(a), th = Math.tan(mn(1.1, f.half)), t = f.t; const W = E.G ? 0 : 0;
-      const u1 = L * out(bas_), u0 = L * son * .95, y0 = y - 6; for (let j = -R(L * 1.1); j <= L * 1.1; j++) for (let i = -R(L * 1.1); i <= L * 1.1; i++) { const u = i * ca + j * sa; if (u < u0 + 3 || u > u1) continue; const v = -i * sa + j * ca, w = 1.5 + u * th * mn(1, 1.25 - u / L * .5); if (ab(v) > w) continue; const n = ab(v) / w, d = sin(u * .55 - t * 38 + v * .5) * .16, uc = sik((u - u1 * .7) / (u1 * .3 + 1)), z = n + d + uc * .5; if (z > .98) continue; const q = 1.4 - n * .6 - son * .5; kap(R(x + i), R(y0 + j), z < .28 && u < L * .65 ? ID.q : z < .5 ? T(3) : z < .78 ? T(2) : T(1), q); }
-      if (k > .3) for (let i = 0; i < 6 + f.kd * 2; i++) { const u = L * (.4 + .6 * rn(i + f.x)), v = (rn(i * 3 + f.y) - .5) * u * th * 1.6; if (k < .6 + .4 * rn(i)) pix(R(x + ca * u - sa * v), R(y0 + sa * u + ca * v - k * 9), T(i & 1 ? 3 : 2)); } },
+    alev(f, k, x, y, player) {
+      // Ağız hareketi sadece kaynağı taşır. Uç her zaman saldırının ilk hedefinde kalır.
+      const L=k_(f.r), ca=cos(f.a), sa=sin(f.a), side=f.dragon || 0;
+      const mouthX=X(player.x)+(side?side*13:0)+(ca<0?-1:1)*(side?6:5);
+      const mouthY=Y(player.y)-(side?21:25);
+      const head=out(sik(k/.38)), tail=sik((k-.45)/.55), heat=1-tail;
+      const width=sin(mn(f.half,1.3))*L, phase=k*15;
+      const lanes=5+2*mn(3,f.kd);
+      // Eksen boyunca uzayan, sonra kaynaktan kopup dağılan alev dilleri.
+      for(let layer=0;layer<3;layer++) {
+        for(let i=0;i<lanes;i++) {
+          const v=2*i/(lanes-1)-1, edge=ab(v);
+          if(layer===2 && edge>.52) continue;
+          const angle=f.a+v*f.half*.88, reach=L*(.89+.11*sin(phase*(.62+rn(i)*.4)+i*4));
+          const dx=x+cos(angle)*reach-mouthX, dy=y+sin(angle)*reach-9-mouthY;
+          const end=head*(1-.06*layer-.09*edge+.045*sin(phase*.73+i*3));
+          const begin=tail*(1+.13*layer)+.015*edge;
+          const color=layer===0?(edge>.85?'nefes0':'nefes1'):layer===1?'nefes2':edge<.15?'q':'nefes3';
+          for(let u=begin;u<end;u+=.036) {
+            const flutter=u*((2+f.kd*.6)*sin(12*u-phase+i*.77)+2*sin(19*u-phase*1.4+i*3));
+            const tip=sik((end-u)*6), neck=1.45+width*u/lanes*1.58;
+            const radius=neck*tip*(1-layer*.27)*(.84+.17*sin(19*u-phase+i))*heat;
+            const cx=mouthX+dx*u-sa*flutter;
+            const cy=mouthY+dy*u+ca*flutter-4*u*u-6*tail;
+            elips(cx,cy,radius,radius*.9,color,layer===0 ? .78 : 1);
+          }
+        }
+      }
+      // Parlayan kıvılcımlar ana akış dağıldıktan sonra da yükselir.
+      for(let j=0;j<12+4*f.kd;j++) {
+        const age=(k-rn(j+51)*.35)/.65;
+        if(age<0 || age>1) continue;
+        const a=f.a+(rn(j+17)-.5)*2*f.half, r=L*(.25+rn(j+4)*.75)*out(age);
+        const sx=x+cos(a)*r, sy=y-17+sin(a)*r-age*age*10;
+        cizgi(sx,sy,sx+ca*2*(1-age),sy+sa*2*(1-age)-age,1,age<.45?'q':age<.8?'nefes2':'nefes1');
+      }
+    },
     top(f, k, x, y) { const x2 = X(f.x2), y2 = Y(f.y2), px = x + (x2 - x) * k, py = y + (y2 - y) * k - (y2 > y + 40 ? 0 : sin(k * PI) * 14), a = atan2(y2 - y, x2 - x); for (let i = 5; i >= 0; i--) elips(px - cos(a) * i * 2.4, py - sin(a) * i * 2.4, 4.6 - i * .6, 4.2 - i * .6, i < 1 ? 'nefes3' : i < 3 ? 'nefes2' : 'nefes1'); elips(px, py, 2, 2, 'w'); },
     kesik(f, k, x, y) { const r = k_(f.r), q = .22 + .78 * out(k); E.savur(x, y - 6, r, f.a, 1.25, k, f.s ? [g(3), g(2), g(1), g(0)] : ['w', g(3), g(2), g(1)], .5); },
     yara(f, k, x, y) { for (const s of [-1, 1]) cizgi(x - 6 * out(k), y - 7 - 5 * s * out(k), x + 6 * out(k), y - 7 + 5 * s * out(k), k < .5 ? 2 : 1, k < .4 ? 'w' : g(2)); },
@@ -83,14 +117,14 @@
       ust(c, s, st, t, H) {
         const p = s.p, n = H.L('derin') ? 4 : 3, d = F(st.dol), x0 = X(p.x) - F(n * 5 / 2), y0 = Y(p.y) - 34;
         if (st.dol > 0) { for (let i = 0; i < n; i++) { const x = x0 + i * 5; for (let a = -1; a < 4; a++) for (let b = -1; b < 4; b++) { const ic = a >= 0 && a < 3 && b >= 0 && b < 3; pix(x + a, y0 + b, ic ? i < d ? (a + b ? T(2) : T(3)) : i === d && b >= 3 - (st.dol - d) * 3 ? T(1) : ID.s : ID.k); } }
-          for (let i = 0; i < 9; i++) { const a = i * 2.1 + t * 3, r = 15 * (1 - ((t * 1.6 + i * .17) % 1)); pix(R(X(p.x) + p.f * 3 + cos(a) * r), R(Y(p.y) - 12 + sin(a) * r), T(i & 1 ? 2 : 3)); } }
+          for (let i = 0; i < 9; i++) { const a = i * 2.1 + t * 3, r = 15 * (1 - ((t * 1.6 + i * .17) % 1)); pix(R(X(p.x) + p.f * 3 + cos(a) * r), R(Y(p.y) - 25 + sin(a) * r), T(i & 1 ? 2 : 3)); } }
         if (st.bas_ > 0) for (let i = 0; i < (H.M('ejder') ? 2 : 1); i++) { const a = st.basA ? st.basA[i] : 0, x = X(p.x) + (i ? 13 : -13), y = Y(p.y) - 15 + R(sin(t * 5 + i) * 1.4); isik(x, y - 6, 12, 10, g(1), .8); for (let j = 0; j < 5; j++) bas(E.B.al[kare(t + j * .2, 3, 11)], x + (X(p.x) - x) * j / 6, y + 2 + j); bas(baskafa(), x, y, { f: cos(a) < 0 }); }
       },
     },
     suret: {
       alt(c, s, st, t) { for (const z of st.duman) { const q = sik(z.t), r = k_(58); elips(X(z.x), Y(z.y), r, r * .7, (dx, dy, v) => v > .75 + .25 * sin(atan2(dy, dx) * 4 + t) ? 0 : (dx + dy) % 5 < 2 ? g(1) : g(0), .5 * q); } },
       // figürlerle aynı sıraya girmesi gerekmez: suretler yarı saydam, savaşçının arkasında kalır
-      suretler(c, s, st, t) { const Q = FIGUR8.kahraman.suret, ciz = (q, i) => { const L = q.at > 0 ? Q.saldir : Q.yuru, b = q.at > 0 ? L[mn(2, F((1 - q.at) * 3))] : q.yur === false ? Q.bekle[0] : L[kare(t + i * .3, L.length, 9)]; const x = X(q.x), y = Y(q.y); elips(x, y, 8, 2.6, 'k', .55); fig(hayalet(b, i > 0 ? 1 : 0, 'suret'), x, y, q.f, i > 1 ? .8 : 1); for (let j = 0; j < 4; j++) { const v = (t * 1.3 + j * .27 + i) % 1; pix(R(x + sin(j * 5 + i) * 6), R(y - 4 - v * 20), T(j & 1 ? 1 : 2)); } }; const C = st.C.map((q, i) => [q, i]).filter(([q]) => q.var).sort((a, b) => a[0].y - b[0].y); for (const [q, i] of C) ciz(q, i); if (st.gecit) for (const q of st.gecit.K) if (q.var) ciz(q, 0); },
+      suretler(c, s, st, t) { const Q = FIGUR8.kahraman.suret, ciz = (q, i) => { const L = q.at > 0 ? Q.saldir : Q.yuru, b = q.at > 0 ? L[mn(L.length-1, F((1-q.at)*L.length))] : q.yur === false ? Q.bekle[0] : L[kare(t + i * .3, L.length, 9)]; const x = X(q.x), y = Y(q.y); elips(x, y, 8, 2.6, 'k', .55); fig(hayalet(b, i > 0 ? 1 : 0, 'suret'), x, y, q.f, i > 1 ? .8 : 1); for (let j = 0; j < 4; j++) { const v = (t * 1.3 + j * .27 + i) % 1; pix(R(x + sin(j * 5 + i) * 6), R(y - 4 - v * 20), T(j & 1 ? 1 : 2)); } }; const C = st.C.map((q, i) => [q, i]).filter(([q]) => q.var).sort((a, b) => a[0].y - b[0].y); for (const [q, i] of C) ciz(q, i); if (st.gecit) for (const q of st.gecit.K) if (q.var) ciz(q, 0); },
       ust(c, s, st, t) { if (st.perde > 0) { const x = X(s.p.x), y = Y(s.p.y); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + t * .8, r = 13 + 3 * sin(t * 3 + i); elips(x + cos(a) * r, y - 6 + sin(a) * r * .75, 4.5, 3.6, (dx, dy) => dx + dy < -1 ? g(2) : g(1), .7); } } },
     },
     firdondu: {
@@ -163,7 +197,7 @@
     const C = CIZ[id], H = { A: S_, X: h.X, L: k => S_.lv(id + '_' + k), V: k => S_.sv(id + '_' + k), M: k => S_.mastered(id + '_' + k) };
     h.drawProj = (c, b) => E.mermi(c, b, S_.S.t);
     h.drawGround = c => { const s = S_.S; G = id; for (const z of s.zones) if (!TEMEL.has(z.k)) E.yer(c, z, s.t); C.alt(c, s, h.st, s.t, H); if (C.suretler) C.suretler(c, s, h.st, s.t, H); };
-    h.drawTop = c => { const s = S_.S; G = id; C.ust(c, s, h.st, s.t, H); for (const e of S_.targets()) if (e.bleed > 0) for (let i = 0; i < 2; i++) { const k = (s.t * 1.6 + i * .5 + e.x) % 1; if (k < .75) pix(X(e.x) + (i ? 3 : -3), R(Y(e.y) - 6 + k * 6), ID.e); } let n = 0; for (const f of s.fx) if (f.k === 'n3' && FX[f.ad] && n++ < 40) FX[f.ad](f, sik(f.t / f.d), X(f.x), Y(f.y)); };
+    h.drawTop = c => { const s = S_.S; G = id; C.ust(c, s, h.st, s.t, H); for (const e of S_.targets()) if (e.bleed > 0) for (let i = 0; i < 2; i++) { const k = (s.t * 1.6 + i * .5 + e.x) % 1; if (k < .75) pix(X(e.x) + (i ? 3 : -3), R(Y(e.y) - 6 + k * 6), ID.e); } let n = 0; for (const f of s.fx) if (f.k === 'n3' && FX[f.ad] && n++ < 40) FX[f.ad](f, sik(f.t / f.d), X(f.x), Y(f.y), s.p); };
     return h;
   };
   const birlesim = window.FUSE;
