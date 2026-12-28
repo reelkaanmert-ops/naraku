@@ -77,10 +77,11 @@ window.Game = (() => {
   // ---------- başlat ----------
   function start(o) {
     const ch = CHARS.find(x => x.id === o.charId);
+    const biome=(o.devam ? o.devam.biome : o.biome)==='col'?'col':'zindan';
     const skMap = {}; for (const k in SKILLS) for (const s of SKILLS[k]) skMap[s.id] = { ...s, ...(s.id === 'donen' && D.DONEN[ch.id].n ? { n: D.DONEN[ch.id].n } : {}), pool: k === 'ortak' ? 'ortak' : 'kit' };
     S = {
       ch, tree: AGAC.sum(ch.id, o.tree), kabus: o.kabus || 0, kb: D.KABUS[o.kabus || 0], charLv: o.charLv, gear: o.gear, gold20: o.gold20, skMap, kit: SKILLS[ch.id], t: 0, over: false, paused: false,
-      zemin: window.ZEMIN8 && ZEMIN8((Math.random() * 1e6) | 0), farXp: 0,
+      biome, zemin: window.ZEMIN8 && ZEMIN8((Math.random() * 1e6) | 0,biome), farXp: 0,
       p: { x: 120, y: 120, vx: 0, vy: 0, f: 1, hp: 0, maxhp: 0, lv: 1, xp: 0, need: 15, sk: {}, atkT: .5, atkAnim: 0, inv: 0, hitT: 0, moving: false, swings: 0, shots: 0, kills100: 0, rage: 0, boost: 0, boostCd: 0, shield: 0, shieldT: 0, lastStand: o.charLv >= 5 && ch.id === 'savasci', demirUsed: false, manaShield: false, regenT: 0, manaT: 0, spin: 0, bonus4: false },
       cds: {}, en: [], gems: [], meat: [], proj: [], eproj: [], fx: [], zones: [], nums: [], orbA: 0,
       wave: 0, waveT: 0, waveLen: 30, spawnT: 0, betweenT: 2.2, boss: null, bossesKilled: [], kills: 0, picks: 0, wavesDone: 0,
@@ -110,7 +111,7 @@ window.Game = (() => {
   const KEEP = ['kills', 'picks', 'wavesDone', 'bossesKilled', 'bonusGold', 'petGold', 'endless', 'endlessWaves', 'farXp', 'scroll'], KEEPP = ['lv', 'xp', 'need', 'sk', 'hpBuff', 'bonus4', 'lastStand', 'kills100', 'diriUsed', 'balikUsed'];
   function dump() {
     const s = S; if (!s || s.over || !s.wave || s.tutorial) return null;
-    const d = { elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
+    const d = { biome:s.biome, elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
     for (const k of KEEP) d.s[k] = s[k]; for (const k of KEEPP) d.p[k] = s.p[k]; return d;
   }
   function resume(d) {
@@ -466,11 +467,16 @@ window.Game = (() => {
     s.zones = s.zones.filter(z => z.t > 0);
     // EXP taşları
     for (const g of s.gems) {
-      const d2 = dist2(g, p); if (d2 > 900 * 900 && !g.pull) { s.farXp += g.v; g.v = 0; continue; }
+      // Süresi dolan EXP bir sonraki taşlara veya harita mıknatısına aktarılır.
+      g.born ??= s.t;
+      const d2 = dist2(g, p);
+      if (!g.pull && (d2 > 900 * 900 || (s.t-g.born >= 20 && d2 >= p.pick*p.pick))) { s.farXp += g.v; g.v = 0; continue; }
       if (g.pull || d2 < p.pick * p.pick) { g.pull = true; const d = Math.sqrt(d2) || 1; const sp = 420; g.x += (p.x - g.x) / d * sp * dt; g.y += (p.y - 10 - g.y) / d * sp * dt; }
       if (d2 < 20 * 20) { g.v = -g.v; gainXp(-g.v); }
     }
-    s.gems = s.gems.filter(g => g.v > 0);
+    let live=0;
+    for(const g of s.gems)if(g.v>0)s.gems[live++]=g;
+    s.gems.length=live;
     for (const m of s.meat) { m.t += dt; if (dist2(m, p) < 26 * 26) { m.t = 99; heal(p.maxhp * .15); s.fx.push({ k: 'toast', txt: '+%15 can', t: 0, d: 1 }); } }
     s.meat = s.meat.filter(m => m.t < 40);
     if (s.gems.length > 300) for (const g of s.gems.splice(0, s.gems.length - 300)) s.farXp += g.v;
@@ -603,7 +609,7 @@ window.Game = (() => {
     c.globalAlpha = 1;
     c.restore();
     // kenar karartma
-    EFEKT8.kenar(c);
+    if(s.biome!=='col') EFEKT8.kenar(c);
     haritaOk(camX, camY); offscreen(camX, camY);
     hud();
     if (joy.on) EFEKT8.kol(c, joy.ox, joy.oy, joy.dx, joy.dy);
