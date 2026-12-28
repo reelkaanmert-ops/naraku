@@ -1,6 +1,9 @@
-window.SURUM = '1.2.0';
+window.SURUM = '1.3.0';
 window.YAMA = `<div style="text-align:left">
-<h3>29 Aralık 2026 · Kesintisiz Kabus</h3>
+<h3>29 Aralık 2026 · Güneş Çölü</h3>
+<p>Oyna yanındaki Harita düğmesiyle Zindan veya Güneş Çölü’nü seç. İki harita da Savaş ve Kabus’ta kullanılabilir. Seçimin bu cihazda saklanır.</p>
+<p>20 saniye yerde kalan EXP taşları kaybolur. Puanları yeni taşlara aktarılır veya harita mıknatısıyla toplanır.</p>
+<h3>1.2.0 · 29 Aralık 2026 · Kesintisiz Kabus</h3>
 <p>Harita hazır parçalar hâlinde kayar. Işık katmanı ayrı çizilir. Ayarlar’dan canlı FPS göstergesini açabilirsin.</p>
 <p>Kabus’ta dalga molaları kalktı. Zorluk 30 saniyede bir artar. İlk boss 2. dakikada gelir. Boss savaşında da yaratıklar gelmeye devam eder.</p>
 <p>Üçüncü boss’u yenince kademe tamamlanır. Oyun sürer. Ödüller ve süre rekoru savaş bittiğinde kaydedilir.</p>
