@@ -195,6 +195,13 @@
           const w = 26 * (L('basinc') ? 1 + V('basinc') : 1);
           s.proj.push({ k: 'hwave', x: p.x, y: p.y - 8, vx: Math.cos(ang) * 260, vy: Math.sin(ang) * 260, d, w, life: range / 260, hit: new Set(), back: M('basinc') });
         } else {
+          if(s.route?.active==='yorunge' && s.fuse.stock){
+            const n=s.fuse.stock;s.fuse.stock=0;
+            for(let i=0;i<n;i++){
+              const a=ang+(i-(n-1)/2)*.09;
+              s.proj.push({k:'spark',x:p.x,y:p.y-16,vx:Math.cos(a)*310,vy:Math.sin(a)*310,d:p.dmg*.65,life:.95,home:true,returned:true});
+            }
+          }
           const shots = [ang];
           if (M('motor') && st.n % 8 === 0) shots.push(ang + .12);
           if (L('percin') && Math.random() < V('percin')) shots.push(ang - .08);
@@ -230,6 +237,7 @@
           if (b.home) { const t = A.nearest(b.x, b.y, 150); if (t) { const a = Math.atan2(t.y - 16 - b.y, t.x - b.x); b.vx += Math.cos(a) * 1200 * dt; b.vy += Math.sin(a) * 1200 * dt; } }
           b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
           for (const e of A.targets()) if ((e.x - b.x) ** 2 + (e.y - 16 - b.y) ** 2 < (e.r + 4) ** 2) { A.hurt(e, b.d); return false; }
+          if(b.life<=0&&!b.returned&&s.route?.active==='yorunge')s.fuse.stock=Math.min(6,(s.fuse.stock||0)+1);
           return b.life > 0;
         }
         if (b.k === 'hwave' || b.k === 'tide') {
