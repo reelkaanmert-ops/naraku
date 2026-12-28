@@ -449,7 +449,7 @@
       <div class="hname"><span class="lo" style="font-size:30px">${c.n.toLocaleUpperCase('tr-TR')}</span>
         <span class="row" style="gap:6px;font-weight:900;font-size:14px;justify-content:center">${MENU8.img(IKON8.yildiz)}Güç ${fmt(power(c.id))} · Sv. ${L}${c.hero ? ` · <span style="color:${RAR[c.rar].c}">${RAR[c.rar].n}</span>` : ''}</span></div></div>
       <div class="modes" role="group" aria-label="Oyun modu">${MODES.map(m => `<button class="tile mode ${m.id === mode ? 'on' : ''}" data-act="mode" data-id="${m.id}" aria-pressed="${m.id === mode}" title="${m.sub()}">${YG.img('mod_' + m.id)}<span><span class="lo">${m.n}</span></span></button>`).join('')}</div>
-      <div class="mbilgi">${mode === 'kabus' && ST.kabus.acik ? `<div class="kbsec" role="group" aria-label="Kabus kademesi">${[1, 2, 3, 4, 5].map(k => `<button class="tile fb ${k === kbSel() ? 'on' : ''}" data-act="kabus" data-k="${k}" ${k > ST.kabus.acik ? 'disabled' : ''} aria-label="${D.KABUS[k].n}${k > ST.kabus.acik ? ', kilitli' : ''}" aria-pressed="${k === kbSel()}">${k}${ST.kabus.gecti.includes(k) ? ' ✓' : ''}</button>`).join('')}</div><p class="kbtxt">Canavar canı ×${String(D.KABUS[kbSel()].hp).replace('.', ',')}, hasarı ×${String(D.KABUS[kbSel()].dmg).replace('.', ',')}${ST.kabus.gecti.includes(kbSel()) ? '' : ` · İlk geçiş ${GEM}${D.KABUS[kbSel()].ilk}`}</p>` : `<p class="kbtxt">${mode === 'savas' ? (ST.stats.best ? MODES[0].sub() : '15 dalga, 5, 10 ve 15. dalgada boss') : MODES.find(m => m.id === mode).sub()}</p>`}</div>
+      <div class="mbilgi">${mode === 'kabus' && ST.kabus.acik ? `<div class="kbsec" role="group" aria-label="Kabus kademesi">${[1, 2, 3, 4, 5].map(k => `<button class="tile fb ${k === kbSel() ? 'on' : ''}" data-act="kabus" data-k="${k}" ${k > ST.kabus.acik ? 'disabled' : ''} aria-label="${D.KABUS[k].n}${k > ST.kabus.acik ? ', kilitli' : ''}" aria-pressed="${k === kbSel()}">${k}${ST.kabus.gecti.includes(k) ? ' ✓' : ''}</button>`).join('')}</div><p class="kbtxt">Kesintisiz · Rekor ${Game.clock(ST.kabus.records?.[kbSel()]||0)} · Can ×${String(D.KABUS[kbSel()].hp).replace('.', ',')}, hasarı ×${String(D.KABUS[kbSel()].dmg).replace('.', ',')}${ST.kabus.gecti.includes(kbSel()) ? '' : ` · İlk geçiş ${GEM}${D.KABUS[kbSel()].ilk}`}</p>` : `<p class="kbtxt">${mode === 'savas' ? (ST.stats.best ? MODES[0].sub() : '15 dalga, 5, 10 ve 15. dalgada boss') : MODES.find(m => m.id === mode).sub()}</p>`}</div>
       <button class="tile playbtn" data-act="play" ${MODES.find(m => m.id === mode).open ? '' : 'disabled'}><span class="lo">${!MODES.find(m => m.id === mode).open ? (mode === 'kabus' ? 'KİLİTLİ' : 'YAKINDA') : ST.tut ? 'OYNA' : 'ÖĞRETİCİ'}</span></button>
       ${!ST.tut ? '<p class="sub" style="max-width:300px;text-align:center">İlk oyun öğreticidir. Bitince 4 parçalık başlangıç ekipmanı ve diğer sekmeler açılır.</p>' : ''}
       ${!Store.ok && window.claude?.use ? '<p class="sub" style="font-size:13px">Hesaba bağlanılamadı; ilerleme şimdilik bu cihazda.</p>' : ''}
@@ -604,6 +604,7 @@
   }
   function settingsModal() {
     $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
+      <button class="btn alt" style="width:100%" data-act="fps" aria-pressed="${Game.showFPS}">FPS göstergesi · ${Game.showFPS?'Açık':'Kapalı'}</button>
       <button class="btn" data-act="yama" style="width:100%">Yama notları · ${SURUM}</button>
       <button class="btn alt" data-act="oturum"  style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
       <p class="sub" style="text-align:left">WASD veya oklarla hareket et ve kartlar arasında gezin. Enter veya Boşluk ile onayla. Savaşta aynı tuşlarla duraklat.</p>
@@ -655,7 +656,7 @@
     if (!r) return false; const c = charById(r.d.charId);
     if (Date.now() - r.t > 12 * 36e5 || !c || !(ST.chars[c.id].lv >= 1)) { dropRun(); return false; }
     ST.sel = c.id; play(r);
-    $('ov').dataset.mode = 'pause'; $('ov').innerHTML = `<div class="modal"><h2>Savaş yarım kaldı</h2><p class="mute">${c.n} · ${r.d.wave + 1}. dalganın başından sürer. Yeteneklerin duruyor.</p><button class="btn" data-act="resume" style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
+    $('ov').dataset.mode = 'pause'; $('ov').innerHTML = `<div class="modal"><h2>Savaş yarım kaldı</h2><p class="mute">${c.n} · ${r.kabus?'Kabus · '+Game.clock(r.d.elapsed??r.d.wave*30):(r.d.wave+1)+'. dalganın başından sürer.'} Yeteneklerin duruyor.</p><button class="btn" data-act="resume" style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
     $('ov').classList.remove('hide'); return true;
   }
   function play(run) {
@@ -714,7 +715,7 @@
     $('ov').dataset.mode = 'pause'; Game.setPaused(true);
     const el = (id, n, b, c = '') => `<div class="${c}"><span class="k">${YG.img(id)}<b>${b}</b></span>${n}</div>`;
     const sk = (S.fuse?.on ? el(S.fuse.f.icon||S.fuse.f.id, S.fuse.f.n, '★', 'fus') : '') + Object.keys(S.p.sk).map(id => el(id, S.skMap[id].n, S.p.sk[id])).join('');
-    $('ov').innerHTML = `<div class="modal"><h2>Duraklatıldı</h2><p class="mute">Dalga ${S.wave} · ${S.kills} canavar</p>${sk ? `<div class="eldeki">${sk}</div>` : '<p class="mute">Henüz yetenek yok</p>'}
+    $('ov').innerHTML = `<div class="modal"><h2>Duraklatıldı</h2><p class="mute">${S.kb?S.kb.n+' '+Game.clock(S.t):'Dalga '+S.wave} · ${S.kills} canavar</p>${sk ? `<div class="eldeki">${sk}</div>` : '<p class="mute">Henüz yetenek yok</p>'}
       ${Hesap.gm && S.route && !S.fuse.on ? '<p>GM · Bir yol dene</p>'+YOLLAR.paths[S.ch.id].map(f=>'<button class="btn alt" style="width:100%;margin-bottom:6px" data-act="gmroute" data-id="'+f.id+'">'+f.n+'</button>').join('') : ''}
       <button class="btn" data-act="resume"  style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
     $('ov').classList.remove('hide');
@@ -732,11 +733,15 @@
     e += Math.floor(extra / 5) * 3;
     const room = Math.max(0, 30 - ST.bossGems.n), bg = Math.min(room, bossE); ST.bossGems.n += bg; e += bg;
     const KB = S.kabus ? D.KABUS[S.kabus] : null;
+    if(KB){
+      const records=ST.kabus.records ||= {};
+      records[S.kabus]=Math.max(records[S.kabus]||0,Math.floor(S.elapsed));
+    }
     g = Math.max(0, Math.round(g * (1 + S.talih) * (KB ? KB.gold : 1)) + (Game.lastBonus || 0));
     const pxp = 10 * S.wavesDone + 20 * S.bossesKilled.length;
     // istatistik ve görevler
     ST.stats.kills += S.kills; ST.stats.games++; ST.stats.best = Math.max(ST.stats.best, Math.min(15, S.wave));
-    if (S.endless) ST.stats.endlessBest = Math.max(ST.stats.endlessBest, S.wave);
+    if (!KB && S.endless) ST.stats.endlessBest = Math.max(ST.stats.endlessBest, S.wave);
     track('games', 1); track('kills', S.kills); track('picks', S.picks); if (S.wave >= 10) track('wave10', 1); if (minis) track('miniboss', minis);
     const won = S.bossesKilled.includes(15); if (won) { track('wins', 1); ST.stats['win_' + S.charId] = 1; }
     if (!ST.weekly.chars.includes(S.charId)) ST.weekly.chars.push(S.charId);
@@ -755,7 +760,7 @@
     const got = give({ g, e, pxp });
     Store.save(true);
     $('ov').innerHTML = `<div class="modal"><h2>${won ? 'Zafer!' : S.dead ? 'Yenildin' : 'Oyun bitti'}</h2>
-      <div class="stat" style="margin:10px 0">${KB ? `<span>${KB.n}</span><b>altın ×${String(KB.gold).replace('.', ',')}</b>` : ''}<span>Ulaşılan dalga</span><b>${S.wave}</b><span>Bitirilen dalga</span><b>${S.wavesDone}</b><span>Kesilen canavar</span><b>${fmt(S.kills)}</b><span>Yenilen boss</span><b>${S.bossesKilled.length}</b><span>Oyuncu EXP</span><b>+${pxp}</b></div>
+      <div class="stat" style="margin:10px 0">${KB ? `<span>${KB.n}</span><b>altın ×${String(KB.gold).replace('.', ',')}</b>` : ''}${KB?`<span>Süre</span><b>${Game.clock(S.elapsed)}</b><span>Rekor</span><b>${Game.clock(ST.kabus.records[S.kabus])}</b>`:`<span>Ulaşılan dalga</span><b>${S.wave}</b><span>Bitirilen dalga</span><b>${S.wavesDone}</b>`}<span>Kesilen canavar</span><b>${fmt(S.kills)}</b><span>Yenilen boss</span><b>${S.bossesKilled.length}</b><span>Oyuncu EXP</span><b>+${pxp}</b></div>
       <p style="font-size:18px">${got || 'Ödül yok'}</p>${bossE > bg ? '<p class="mute">Bugünkü boss elması sınırına (30) ulaşıldı.</p>' : ''}${extraTxt}${OU.result()}
       <button class="btn" data-act="closeov" style="width:100%">Tamam</button></div>`;
     $('ov').classList.remove('hide');
@@ -788,6 +793,10 @@
       return;
     }
     if (a === 'info') return infoModal(charView || ST.sel);
+    if(a==='fps'){
+      Game.setFPS(!Game.showFPS);el.setAttribute('aria-pressed',String(Game.showFPS));
+      el.textContent='FPS göstergesi · '+(Game.showFPS?'Açık':'Kapalı');return;
+    }
     if(a==='yama')return showResult('Yama '+SURUM,YAMA);
     if (a === 'settings') { gelen = null; return settingsModal(); }
     if (Hesap.gm && ['kkopya', 'kyukle', 'kbak', 'kyaz'].includes(a)) return;
@@ -858,7 +867,7 @@
       track('upgrades', 1); Store.save(); toast('Birleştirildi: ' + gearName(it) + (m.back ? '<br>' + GOLD + fmt(m.back) + ' altın iade' : '')); return render();
     }
   }
-  function resultOf(S) { return { charId: S.ch.id, wavesDone: S.wavesDone, bossesKilled: S.bossesKilled.slice(), kabus: S.kabus, kills: S.kills, picks: S.picks, talih: S.p.sk.talih ? S.skMap.talih.x[S.p.sk.talih - 1] : 0, talihM: (S.p.sk.talih || 0) >= 5, endless: S.endless, wave: S.wave, petGold: S.petGold || 0, dead: false }; }
+  function resultOf(S) { return { elapsed:S.t, charId: S.ch.id, wavesDone: S.wavesDone, bossesKilled: S.bossesKilled.slice(), kabus: S.kabus, kills: S.kills, picks: S.picks, talih: S.p.sk.talih ? S.skMap.talih.x[S.p.sk.talih - 1] : 0, talihM: (S.p.sk.talih || 0) >= 5, endless: S.endless, wave: S.wave, petGold: S.petGold || 0, dead: false }; }
   function showResult(title, html, big) {
     $('ov').innerHTML = `<div class="modal"><h2 style="${big ? 'color:#ffe1a0' : ''}">${title}${big ? '!' : ''}</h2><div style="max-height:50dvh;overflow:auto;text-align:left">${html}</div><button class="btn" data-act="closeov2" style="width:100%;margin-top:10px">Tamam</button></div>`;
     $('ov').classList.remove('hide');
