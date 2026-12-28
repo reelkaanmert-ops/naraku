@@ -182,8 +182,15 @@
         return n;
       },
       ufle(k) {
-        const p = P(), C = [1.2, 1.7, 3, 4.6, L('derin') ? V('derin') : 0], r = p.range * (1 + .06 * k) * (M('agiz') ? 1.25 : 1), t = closest(near(p.x, p.y, r), p.x, p.y);
-        const a = t ? atan2(t.y - p.y, t.x - p.x) : p.f < 0 ? PI : 0, half = (k ? .44 + .05 * k : .3) * (L('agiz') ? 1 + V('agiz') : 1); p.f = cos(a) < 0 ? -1 : 1; p.atkAnim = 1;
+        const pillar=S().route?.active==='sutun' && k===4;
+        const p = P(), C = [1.2, 1.7, 3, 4.6, L('derin') ? V('derin') : 0], r = (pillar?2:1) * p.range * (1 + .06 * k) * (M('agiz') ? 1.25 : 1), t = closest(near(p.x, p.y, r), p.x, p.y);
+        const a = t ? atan2(t.y - p.y, t.x - p.x) : p.f < 0 ? PI : 0, half = pillar ? .23 : (k ? .44 + .05 * k : .3) * (L('agiz') ? 1 + V('agiz') : 1); p.f = cos(a) < 0 ? -1 : 1; p.atkAnim = 1;
+        if(pillar)C[k]*=1.6;
+        if(S().route?.active==='salvo' && k<=1 && t){
+          const x=t.x,y=t.y,d=p.dmg*1.6;
+          fx('top',p.x,p.y-26,.25,{x2:x,y2:y-8});
+          wait(.25,()=>area('patla',x,y,62,d,{kb:12},.35));
+        }
         let n = this.koni(p.x, p.y, a, r, half, p.dmg * C[k], k, { atk: 1 }); if (k === 4 && M('derin')) n += this.koni(p.x, p.y, a + PI, r, half, p.dmg * C[k], k);
         if (f15() && k >= this.enc()) A.heal(n);
       },
