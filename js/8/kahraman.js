@@ -391,11 +391,10 @@ lLl.GGggggS...
   /* ---- kareleri üret ---- */
   F.kahraman = {}; F.altin = {};
   const uret = f => kirp(on(buf(TW, TH), f), OX, OY);
-  const YER = [0, -1, 0, -1];
   for (const id in H) { const h = H[id], o = F.kahraman[id] = {};
-    if (h.ozel) { for (const k in h.kareler) o[k] = h.kareler[k].map(q => uret(() => h.ozel(q))); continue; }
-    const P = POZ[h.poz], kare = (q, ev, by = 0) => uret(() => { BOY = h.boy || 0; DX = q.a || 0; DY = (q.b || 0) + by - BOY; h.ciz(q, ev); DX = DY = BOY = 0; });
-    o.bekle = P.bekle.map(q => kare(q, null)); o.yuru = [0, 1, 2, 3].map(i => kare({ el: [P.el[0] + [1, 0, -1, 0][i], P.el[1]], ac: P.ac + [3, 0, -3, 0][i], b: 0 }, i, YER[i])); o.saldir = P.saldir.map(q => kare(q, 'g')); o.vurul = [kare(P.vurul, 'g')]; }
+    if (h.ozel) { Object.assign(o, HAREKET8.bow(h.kareler, q => uret(() => h.ozel(q)))); continue; }
+    const P = POZ[h.poz], kare = (q, ev, by = 0) => uret(() => { BOY = h.boy || 0; DX = q.a || 0; DY = (q.b || 0) + by - BOY; h.ciz(q, ev); HAREKET8.trace(id, q); DX = DY = BOY = 0; });
+    Object.assign(o, HAREKET8.frames(id, P, kare)); }
   // güç rengi: sırttan vuran ışık + kumaş; altın hâlde de kalır
   for (const id in F.kahraman) { const g = F.guc[id], ham = {}; let c = null; for (const h in F.kahraman[id]) { ham[h] = F.kahraman[id][h].map(b => PX.boya(b, g.isik)); F.kahraman[id][h] = ham[h].map(b => PX.guc(b, id, { kumas: g.kumas, kenar: 'sol' })); }
     Object.defineProperty(F.altin, id, { enumerable: true, get() { if (!c) { c = {}; for (const h in ham) c[h] = ham[h].map(b => PX.guc(F.gucAltin(b, id), id, { kenar: 'sol' })); } return c; } }); }
