@@ -22,10 +22,10 @@ window.FG8 = (() => {
   function kahraman(c, s, t) {
     const p = s.p, id = s.ch.id, L = p.bear > 0 ? F8().yardimci.ayi : (s.gold20 ? F8().altin : F8().kahraman)[id], v = p.wt || t, tas = s.pet && s.pet.stone > 0;
     golge(c, p.x, p.y, p.bear > 0 ? 14 : 9); halka(c, p.x, p.y, 27, P8.renk(s.ch.c), 1, .4);
-    let b; if (tas) b = L.bekle[0]; else if (p.atkAnim > 0) b = son(L, 'saldir', (1 - p.atkAnim) * 3); else if (p.inv > .2 && p.inv <= .35) b = L.vurul[0]; else if (p.moving) b = kare(L, 'yuru', v / .12); else b = kare(L, 'bekle', t / .45);
-    const ak = p.atkAnim > .55 && !tas ? Math.sin((1 - p.atkAnim) / .45 * Math.PI) : 0, h = tas ? 'tas' : p.invis > 0 ? 's2' : p.inv > .3 && p.inv <= .35 ? 'parlak' : p.inv > 0 && p.inv <= .35 && ((t * 12) | 0) % 2 ? 's1' : ''; if (p.inv > .4) halka(c, p.x, p.y, 34, 'q', 0, .4); // uzun dokunulmazlık: yerde parlak halka
+    let b; if (tas) b = L.bekle[0]; else if (p.atkAnim > 0) b = son(L, 'saldir', (1 - p.atkAnim) * L.saldir.length); else if (p.inv > .2 && p.inv <= .35) b = L.vurul[0]; else if (p.moving) b = kare(L, 'yuru', v / HAREKET8.walk(id)); else b = kare(L, 'bekle', t / (p.bear > 0 ? .45 : HAREKET8.idle(id)));
+    const h = tas ? 'tas' : p.invis > 0 ? 's2' : p.inv > .3 && p.inv <= .35 ? 'parlak' : p.inv > 0 && p.inv <= .35 && ((t * 12) | 0) % 2 ? 's1' : ''; if (p.inv > .4) halka(c, p.x, p.y, 34, 'q', 0, .4); // uzun dokunulmazlık: yerde parlak halka
     if (p.twin > 0) koy(c, b, p.x - 24 * p.f, p.y + 4, p.f, 's2');
-    koy(c, b, p.x + p.f * ak * 7, p.y, p.f, h);
+    koy(c, b, p.x, p.y, p.f, h);
     if (p.shield) EFEKT8.kalkan(c, p.x, p.y, t, 'kalkan'); if (p.manaShield) EFEKT8.kalkan(c, p.x, p.y, t + .4, 'mana');
   }
   // canavar: '@s0' asker, '@b1' bekçi (vuruyor), '#tür' heykel, '%tür' taşlaşıyor
