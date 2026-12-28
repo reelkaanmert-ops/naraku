@@ -9,10 +9,11 @@ window.Game = (() => {
   const GORUS = 620000; // ekranda görünen alan (birim²): 390×844 telefonda 535 × 1158
   function init(canvas, callbacks) {
     cv = canvas; c = cv.getContext('2d'); cb = callbacks;
-        const resize = () => {
+    const resize = () => {
       dpr = window.devicePixelRatio || 1;
       const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return;
       const iz = P8.izgara(r.width * dpr, r.height * dpr); pk = iz.k / dpr; // pk: bir oyun pikselinin CSS boyu
+      frozenFrame = null;
       cv.width = iz.w; cv.height = iz.h; cv.style.width = iz.w * pk + 'px'; cv.style.height = iz.h * pk + 'px'; c.imageSmoothingEnabled = false;
       scale = Math.min(r.width / 340, r.height / 600); VW = r.width / scale; VH = r.height / scale; // VW, VH, scale: göstergeler
       ws = Math.sqrt(r.width * r.height / GORUS); WW = r.width / ws; WH = r.height / ws; // WW, WH, ws: savaş alanı; her ekranda aynı büyüklükte alan görünür
@@ -98,7 +99,7 @@ window.Game = (() => {
     s.wave = d.wave; s.pendingLv = d.pend || 0; s.ol.geri(d.ol); s.hr.geri(d.hr); if (d.yer) { [s.p.x, s.p.y] = d.yer; if (s.pet) { s.pet.q.x = s.p.x - 44; s.pet.q.y = s.p.y + 10; } } if (s.fuse) s.fuse.on = d.fuse; if (s.pet) s.pet.q.saved = d.petSaved;
     recalc(); s.p.hp = Math.max(1, s.p.maxhp * d.hp); s.p.inv = 2; s.paused = true;
   }
-  function stop() { cancelAnimationFrame(raf); S = null; }
+  function stop() { cancelAnimationFrame(raf); S = frozenFrame = null; }
   function setPaused(v) { if (S) { S.paused = v; if (!v) last = performance.now(); } }
   function toast(t) { S.fx.push({ k: 'toast', txt: t, t: 0, d: 1.8 }); }
 
@@ -509,7 +510,11 @@ window.Game = (() => {
         // taşlar
     s.his.bodies(c, (q, k) => FG8.olen(c, q.e, q.x, q.y - Math.sin(k * Math.PI) * 16, k));
     // gölgeler, sonra y sıralı figürler
-    const ents = s.en.slice(); if (s.boss) ents.push(s.boss); if (s.ol.tuccar) ents.push(s.ol.tuccar); ents.push(...s.hr.gorunen(camX, camY, WW, WH)); ents.push(p); if (s.pet) ents.push(s.pet); ents.push(...s.zemin.props(camX, camY, WW, WH, t));
+    // Ekran dışındaki düşmanların simülasyonu sürer. Büyük figürler için kenar payı bırak.
+    const margin = 64 * up;
+    const ents = s.en.filter(e => e.x >= camX - margin && e.x <= camX + WW + margin &&
+      e.y >= camY - margin && e.y <= camY + WH + margin);
+    if (s.boss) ents.push(s.boss); if (s.ol.tuccar) ents.push(s.ol.tuccar); ents.push(...s.hr.gorunen(camX, camY, WW, WH)); ents.push(p); if (s.pet) ents.push(s.pet); ents.push(...s.zemin.props(camX, camY, WW, WH, t));
     ents.sort((a, b) => a.y - b.y);
     for (const e of ents) {
       if (e.gezgin) { TUCCAR8.ciz(c, e, t); continue; }
@@ -585,12 +590,18 @@ window.Game = (() => {
     c.restore();
   }
 
+  let frozenFrame = null;
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (!S) return;
     const dt = Math.max(0, Math.min(1 / 30, (now - last) / 1000)); last = now;
     if (!S.paused && !S.over) update(S.his.slow(dt));
-    if (S) render();
+    if (!S) return;
+    if (S.paused || S.over) {
+      if (frozenFrame === S) return;
+      frozenFrame = S;
+    } else frozenFrame = null;
+    render();
   }
   return { _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
 })();
