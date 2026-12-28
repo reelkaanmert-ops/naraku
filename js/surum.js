@@ -1,2 +1,12 @@
-// Oyunun sürüm numarası (Ayarlar'da yazar). Her güncellemede artırılır.
-window.SURUM = '1.0.0';
+window.SURUM = '1.1.0';
+window.YAMA = `<div style="text-align:left">
+<h3>28 Aralık 2026 · Üç yol</h3>
+<p>Kuyruklu, Savaşçı ve Nefes artık üçer birleşime sahip. Karakter → Yetenekler bölümünde tariflere dokun.</p>
+<p>İlk iki normal seçimde farklı yollar öne çıkar. İki kart en az 2’şer seviye ve toplam 6 olunca birleşim çıkabilir. Örneğin 2 + 4 veya 3 + 3.</p>
+<p>İlk uygun seçimde şans %20. Çıkmazsa %35, %50 ve %100 olur. Pas geçtiğin birleşim iki normal seçim bekler. Maçta bir yol seçilir.</p>
+<p>5. ve 10. dalgadan sonra yuvalar doluysa sonraki normal seçimde özel kart takası çıkabilir. Yeni kart en fazla 3. seviyeyi devralır.</p>
+<h3>Yeni birleşimler</h3>
+<p>Kuyruklu · Yörünge ve Ateş Çemberi<br>Savaşçı · Misilleme ve Kan Dalgası<br>Nefes · Alev Sütunu ve Köz Salvosu</p>
+<p>GM denemesi için bu üç karakterden biriyle yeni savaş aç, duraklat ve bir yol seç. İki malzeme en az 3. seviyeye çıkar.</p>
+<h3>Önceki düzenlemeler</h3>
+<p>27 karaktere özel saldırı ve kart seçim efektleri, yönlü alev, zemin çizimi iyileştirmeleri ve tek elle klavye kontrolü eklendi.</p></div>`;
