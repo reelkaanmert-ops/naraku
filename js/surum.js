@@ -1,6 +1,10 @@
-window.SURUM = '1.1.0';
+window.SURUM = '1.2.0';
 window.YAMA = `<div style="text-align:left">
-<h3>28 Aralık 2026 · Üç yol</h3>
+<h3>29 Aralık 2026 · Kesintisiz Kabus</h3>
+<p>Harita hazır parçalar hâlinde kayar. Işık katmanı ayrı çizilir. Ayarlar’dan canlı FPS göstergesini açabilirsin.</p>
+<p>Kabus’ta dalga molaları kalktı. Zorluk 30 saniyede bir artar. İlk boss 2. dakikada gelir. Boss savaşında da yaratıklar gelmeye devam eder.</p>
+<p>Üçüncü boss’u yenince kademe tamamlanır. Oyun sürer. Ödüller ve süre rekoru savaş bittiğinde kaydedilir.</p>
+<h3>1.1.0 · 28 Aralık 2026 · Üç yol</h3>
 <p>Kuyruklu, Savaşçı ve Nefes artık üçer birleşime sahip. Karakter → Yetenekler bölümünde tariflere dokun.</p>
 <p>İlk iki normal seçimde farklı yollar öne çıkar. İki kart en az 2’şer seviye ve toplam 6 olunca birleşim çıkabilir. Örneğin 2 + 4 veya 3 + 3.</p>
 <p>İlk uygun seçimde şans %20. Çıkmazsa %35, %50 ve %100 olur. Pas geçtiğin birleşim iki normal seçim bekler. Maçta bir yol seçilir.</p>
