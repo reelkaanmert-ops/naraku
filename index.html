@@ -134,6 +134,9 @@ h3.lo,h3{font-size:18px;margin-bottom:4px}
 .slots>div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute)}
 /* pencereler */
 .ov{position:absolute;inset:0;background:rgba(6,16,40,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:10;text-align:center}
+#ov[data-mode=cards]{overflow-y:auto;justify-content:flex-start;overscroll-behavior:contain;touch-action:pan-y}
+#ov[data-mode=cards]>h1{margin-top:auto!important}
+#ov[data-mode=cards]>.picks{margin-bottom:auto;flex:none}
 .modal{background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:18px;max-width:380px;width:100%;box-shadow:0 6px 0 var(--ko)}
 .modal h1{font-size:34px}.modal h2{font-size:26px}
 .toast{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);border:3px solid var(--ko);box-shadow:0 3px 0 var(--ko);border-radius:14px;padding:10px 16px;z-index:30;font-weight:900;text-align:center;max-width:90%;pointer-events:none}
@@ -359,6 +362,7 @@ button:focus-visible{outline:2px solid #c9a24a}
 <script src="js/kayit-kod.js"></script>
 <script src="js/hesap-ayar.js"></script>
 <script src="js/hesap.js?v=gm1"></script>
-<script src="js/meta.js?v=ui4"></script>
+<script src="js/secim8.js?v=pick1"></script>
+<script src="js/meta.js?v=pick1"></script>
 </body>
 </html>
