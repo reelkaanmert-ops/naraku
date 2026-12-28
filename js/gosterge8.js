@@ -40,9 +40,9 @@ RR.....`));
     for (const id in p.sk) { const x = 4 + (i % yan) * 18, y = 33 + u + F(i / yan) * 19, usta = ek.usta?.(id), m = mini(id); if (m) c.drawImage(m, x, y); else { kutu(c, x, y, 16, 16, 'k'); kutu(c, x + 1, y + 1, 14, 14, s.skMap[id].pool === 'ortak' ? '5' : 'Y'); kutu(c, x + 2, y + 2, 12, 12, 'd'); }
       const n = p.sk[id] >= 5 ? '★' : String(p.sk[id]), nw = tw(n); kutu(c, x + 15 - nw, y + 8, nw + 2, 9, 'k'); yaz(c, n, x + 16 - nw, y + 9, usta || p.sk[id] >= 5 ? 'y' : 'w', { duz: 1 }); i++; }
     // sağ üst: dalga (duraklat düğmesinin altı)
-    const dal = (s.kabus ? s.kb.n + ' · ' : '') + 'Dalga ' + Math.max(1, s.wave) + (s.endless ? '' : '/15'), sira = Math.ceil(i / yan), genis = Math.max(tw(temiz(dal), 1), s.ol.lanet ? tw(temiz('Lanet: ' + s.ol.lanet.n)) : 0, 60); let sy = 33 + u + (i && 4 + Math.min(i, yan) * 18 > W - 8 - genis ? sira * 19 : 0); // yetenek sırasına değecekse altına iner
+    const dal = s.kb ? s.kb.n+' '+Game.clock(s.t) : 'Dalga ' + Math.max(1, s.wave) + (s.endless ? '' : '/15'), sira = Math.ceil(i / yan), genis = Math.max(tw(temiz(dal), 1), s.ol.lanet ? tw(temiz('Lanet: ' + s.ol.lanet.n)) : 0, 60); let sy = 33 + u + (i && 4 + Math.min(i, yan) * 18 > W - 8 - genis ? sira * 19 : 0); // yetenek sırasına değecekse altına iner
     yaz(c, dal, W - 5, sy, 'q', { b: 1, al: 'r' }); sy += CIZGI;
-    if (!s.boss && s.wave && s.betweenT <= 0 && s.wave % 5) { cubuk(c, W - 65, sy, 60, 2, s.waveT / s.waveLen, 'f', 'f', 'm'); sy += 5; }
+    if (!s.kb && !s.boss && s.wave && s.betweenT <= 0 && s.wave % 5) { cubuk(c, W - 65, sy, 60, 2, s.waveT / s.waveLen, 'f', 'f', 'm'); sy += 5; }
     if (s.ol.kesilen) { for (let j = 0; j < 5; j++) c.drawImage(cv(j < s.ol.kesilen % 5 ? PARS : PARS0), W - 47 + j * 9, sy); sy += 7; }
     if (s.ol.lanet || s.ol.av) yaz(c, s.ol.lanet ? 'Lanet: ' + s.ol.lanet.n : 'Av çağrısı', W - 5, sy + 1, s.ol.lanet ? 'v' : 'f', { al: 'r' });
     // boss
