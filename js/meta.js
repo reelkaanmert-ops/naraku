@@ -677,9 +677,13 @@
         + (old ? `<span class="cent" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= old ? 'v' : n <= cd.lv ? 's' : ''}"></i>`).join('')}</span>` : '');
       return kart(i, m ? 'm' : old ? '' : 'yeni', s.id, kose, s.n, ic);
     }).join('')}</div>`;
-    $('ov').classList.remove('hide'); $('ov').dataset.mode = 'cards';
+    $('ov').classList.remove('hide'); $('ov').dataset.mode = 'cards'; $('ov').scrollTop = 0;
     const ready = performance.now() + 400;
-    const take = i => { if (performance.now() < ready || $('ov').dataset.mode !== 'cards' || !cards[i]) return; $('ov').dataset.mode = ''; $('ov').classList.add('hide'); Game.choose(cards[i]); };
+    const take = i => { if (performance.now() < ready || $('ov').dataset.mode !== 'cards' || !cards[i]) return;
+      SECIM8.choose($('ov').querySelector('[data-pick="' + i + '"]'), () => {
+        $('ov').dataset.mode = ''; $('ov').classList.add('hide'); Game.choose(cards[i]);
+      });
+    };
     pickKey = n => take(n - 1);
     $('ov').querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => take(+b.dataset.pick)));
   }
@@ -695,8 +699,10 @@
     const ready = t0 + (msg ? 0 : 400);
     $('ov').querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.o; if (performance.now() < ready || $('ov').dataset.mode !== 'event') return;
-      if (ev.id === 'tuccar' && i >= 0) { const q = Game.eventChoose(i); return eventModal(q.ev, q.mesaj); }
-      $('ov').dataset.mode = ''; $('ov').classList.add('hide'); Game.eventChoose(i); // seçim hemen kart ekranı açabilir
+      SECIM8.choose(b, () => {
+        if (ev.id === 'tuccar' && i >= 0) { const q = Game.eventChoose(i); return eventModal(q.ev, q.mesaj); }
+        $('ov').dataset.mode = ''; $('ov').classList.add('hide'); Game.eventChoose(i);
+      });
     }));
   }
   function pauseMenu(fromKey) {
