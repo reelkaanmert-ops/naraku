@@ -7,6 +7,15 @@ window.Game = (() => {
   const keys = {}; const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
   const GORUS = 620000; // ekranda görünen alan (birim²): 390×844 telefonda 535 × 1158
+  let showFPS=false, fpsStart=0, frames=0;
+  try {showFPS=localStorage.getItem('naraku.fps')==='1'} catch {}
+  function setFPS(value){
+    showFPS=!!value;fpsStart=frames=0;
+    try {localStorage.setItem('naraku.fps',showFPS?'1':'0')} catch {}
+    const out=document.getElementById('fps');
+    out.hidden=!showFPS;out.textContent='— FPS';
+  }
+  const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   function init(canvas, callbacks) {
     cv = canvas; c = cv.getContext('2d'); cb = callbacks;
     const resize = () => {
@@ -87,13 +96,21 @@ window.Game = (() => {
       if (o.charLv >= 10) { const s = pick(S.kit.filter(k => !S.p.sk[k.id])); S.p.sk[s.id] = 1; toast('Hazırlık: ' + s.n); }
       recalc();
     }
+    if(S.kb){
+      S.t=o.devam?.elapsed ?? (o.devam?.wave||0)*30;
+      S.wave=1+Math.floor(S.t/30); S.betweenT=0;
+      S.nextBoss=o.devam?.nextBoss ?? 120*(S.bossesKilled.length+1);
+      if(!o.devam) waveBonuses(S);
+      S.banner={t:1.7,txt:S.kb.n};
+    }
+    setFPS(showFPS);
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
   // Yarım kalan savaş: sayfa yenilenirse aynı dalganın başından sürer (düz veri, meta.js cihazda saklar)
   const KEEP = ['kills', 'picks', 'wavesDone', 'bossesKilled', 'bonusGold', 'petGold', 'endless', 'endlessWaves', 'farXp', 'scroll'], KEEPP = ['lv', 'xp', 'need', 'sk', 'hpBuff', 'bonus4', 'lastStand', 'kills100', 'diriUsed', 'balikUsed'];
   function dump() {
     const s = S; if (!s || s.over || !s.wave || s.tutorial) return null;
-    const d = { route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
+    const d = { elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
     for (const k of KEEP) d.s[k] = s[k]; for (const k of KEEPP) d.p[k] = s.p[k]; return d;
   }
   function resume(d) {
@@ -109,10 +126,14 @@ window.Game = (() => {
   function nextWave() {
     const s = S; s.wave++; s.waveT = 0; s.spawnT = 0;
     s.waveLen = Math.min(40, 30 + s.wave); s.banner = { t: 2, txt: 'Dalga ' + s.wave + (s.wave <= 15 ? ' / 15' : '') };
+    waveBonuses(s);
+    if (s.wave % 5 === 0) spawnBoss();
+  }
+  function waveBonuses(s){
     s.p.demirUsed = false; s.p.ayUsed = false; if (s.hx) s.hx.waveStart(); if (s.pet) s.pet.waveStart();
     if (s.tree.key.kalkan) s.p.manaShield = true; if (s.tree.key.atesleme) { s.p.atesT = 8; recalc(); }
     if (s.ch.id === 'buyucu' && s.charLv >= 5) s.p.manaShield = true;
-    s.ol.dalgaBasi(); if (s.wave % 5 === 0) spawnBoss();
+    s.ol.dalgaBasi();
   }
   function waveDone() {
     const s = S; s.wavesDone = s.wave; s.betweenT = 3; heal(s.p.maxhp * ((s.kb ? s.kb.heal : .1) + s.tree.st.dalgacan)); if (s.hx) s.hx.waveEnd(); if (s.pet) s.pet.waveEnd();
@@ -136,23 +157,23 @@ window.Game = (() => {
     const hp = E.hp * hpMul(w);
     s.en.push({ type, x, y, vx: 0, vy: 0, hp, max: hp, dmg: E.dmg * (s.kb ? s.kb.dmg : 1) * (1 + .05 * (w - 1) + .04 * Math.max(0, Math.min(w, 15) - 5)) * s.ol.canavarHasar(), spd: s.ol.canavarHiz() * E.spd * (s.kb ? s.kb.spd : 1) * rnd(.9, 1.1) * (1 + Math.min(.25, .015 * w)), r: E.r, xp: E.xp, fly: E.fly, ranged: E.ranged, seed: Math.random() * 9, hitCd: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, shootT: rnd(1, 2.5), orbCd: 0 }); return s.en[s.en.length - 1];
   }
-  function spawnBoss() {
-    const s = S, key = ((s.wave - 1) % 15) + 1, B = BOSSES[key] || BOSSES[5];
+  function spawnBoss(rank=S.wave) {
+    const s = S, key = ((rank - 1) % 15) + 1, B = BOSSES[key] || BOSSES[5];
     const m = (1 + .0375 * Math.max(0, Math.min(s.wave, 15) - 5)) * (s.wave > 15 ? 1 + (s.wave - 15) / 5 * .9 : 1) * (s.kb ? s.kb.hp : 1);
-    s.boss = { bid: B.id, n: B.n, x: s.p.x, y: s.p.y - Math.max(300, WH * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
+    s.boss = { rank, bid: B.id, n: B.n, x: s.p.x, y: s.p.y - Math.max(300, WH * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
     s.banner = { t: 2.4, txt: B.n + '!' };
   }
   function spawnTick(dt) {
-    const s = S, w = s.wave; if (s.en.length > 150) return;
+    const s = S, w = s.wave; if (s.en.length >= (s.kb?120:151)) return;
     s.spawnT -= dt; if (s.spawnT > 0) return;
     const bossW = !!s.boss && !(s.kb && s.kb.rush);
-    const rate = (bossW ? 2.4 : 1.15) / (1 + .14 * w) * (s.tutorial ? 1.3 : 1);
+    const rate = s.kb ? Math.max(.22,.65/(1+.14*w)) : (bossW ? 2.4 : 1.15) / (1 + .14 * w) * (s.tutorial ? 1.3 : 1);
     s.spawnT = rate;
     const pool = ['iskelet', 'iskelet', 'yarasa'];
     if (w >= 3) pool.push('goblin', 'goblin'); if (w >= 7) pool.push('okcuIsk'); if (w >= 9) pool.push('zirhli');
-    const n = 1 + (w >= 5 ? 1 : 0) + (w >= 10 ? 1 : 0) + (w > 15 ? 1 : 0);
+    const n = (s.kb?2:1) + (w >= 5 ? 1 : 0) + (w >= 10 ? 1 : 0) + (w > 15 ? 1 : 0);
     const t = pick(pool);
-    if (t === 'yarasa') { const at = ringPos(); for (let i = 0; i < 3 + (w >> 2); i++) spawnEnemy('yarasa', at); }
+    if (t === 'yarasa') { const at = ringPos(); for (let i = 0; i < (s.kb?Math.min(9,3+(w>>2)):3+(w>>2)); i++) spawnEnemy('yarasa', at); }
     else for (let i = 0; i < n; i++) spawnEnemy(pick(pool));
   }
 
@@ -193,11 +214,16 @@ window.Game = (() => {
   function kill(e) {
     const s = S, p = s.p; if (e.dead) return; e.dead = 1;
     if (e.isBoss) {
-      s.bossesKilled.push(s.wave); s.boss = null; s.hr.bossDustu(e); s.his.shake(11); s.his.dur(.35); for (let i = 0; i < 5; i++) s.his.die({ x: e.x, y: e.y - 20, type: 'iskelet', yok: 1 }, i * TAU / 5); s.fx.push({ k: 'boom', x: e.x, y: e.y, r: 110, t: 0, d: .7, col: '255,200,120' });
+      s.bossesKilled.push(e.rank); s.boss = null; s.hr.bossDustu(e); s.his.shake(11); s.his.dur(.35); for (let i = 0; i < 5; i++) s.his.die({ x: e.x, y: e.y - 20, type: 'iskelet', yok: 1 }, i * TAU / 5); s.fx.push({ k: 'boom', x: e.x, y: e.y, r: 110, t: 0, d: .7, col: '255,200,120' });
       s.gems.push({ x: e.x, y: e.y, v: 75, pull: true }); // tek büyük mor taş
       if (s.pet) s.pet.bossDead();
-      const oz = cb.onBoss && cb.onBoss(s.wave); if (oz) s.fx.push({ k: 'ozel', t2: 'dusen', c: oz.c, col: D.RAR[oz.r].c, x: e.x, y: e.y, t: 0, d: 3.2 });
-      waveDone(); return;
+      const oz = cb.onBoss && cb.onBoss(e.rank); if (oz) s.fx.push({ k: 'ozel', t2: 'dusen', c: oz.c, col: D.RAR[oz.r].c, x: e.x, y: e.y, t: 0, d: 3.2 });
+      if(s.kb){
+        s.nextBoss=Math.max(s.nextBoss+120,s.t+30);
+        if(s.route && (e.rank===5||e.rank===10))s.route.swap=true;
+        if(e.rank===15){s.endless=true;toast('Kabus aşıldı! Hayatta kal.')}
+      }else waveDone();
+      return;
     }
     s.his.die(e, e.va ?? 0); if (e.elite) { s.his.shake(5); s.his.dur(.07); }
     s.kills++; if (s.tree.st.kes) heal(s.tree.st.kes); if (s.hx) s.hx.onKill(e); if (s.oz) s.oz.kill(e); if (e.elite) s.ol.elitOldu(e);
@@ -237,7 +263,7 @@ window.Game = (() => {
       if (s.tree.key.diri && !p.diriUsed) { p.diriUsed = true; p.hp = p.maxhp * .3; p.inv = 2; toast('Yeniden ayağa!'); return; } if (s.ol.dirilis()) return; if (s.pet && s.pet.save()) return; p.hp = 0; die(); }
   }
   function die() { const s = S; s.over = true; s.dead = true; setTimeout(() => cb.onEnd(result()), 900); }
-  function result() { const s = S; return { charId: s.ch.id, wavesDone: s.wavesDone, bossesKilled: s.bossesKilled.slice(), kabus: s.kabus, birlesim: !!(s.fuse && s.fuse.on), kills: s.kills, picks: s.picks, talih: lv('talih') ? sv('talih') : 0, talihM: mastered('talih'), endless: s.endless, wave: s.wave, petGold: s.petGold || 0, dead: !!s.dead }; }
+  function result() { const s = S; return { elapsed:s.t, charId: s.ch.id, wavesDone: s.wavesDone, bossesKilled: s.bossesKilled.slice(), kabus: s.kabus, birlesim: !!(s.fuse && s.fuse.on), kills: s.kills, picks: s.picks, talih: lv('talih') ? sv('talih') : 0, talihM: mastered('talih'), endless: s.endless, wave: s.wave, petGold: s.petGold || 0, dead: !!s.dead }; }
   function shock(x, y, r, d) { S.fx.push({ k: 'ring', x, y, r, t: 0, d: .35, col: '255,220,150' }); for (const e of targets()) if ((e.x - x) ** 2 + (e.y - y) ** 2 < r * r) hurt(e, d, { kb: 20 }); }
   function* targetsGen() { yield* S.en; if (S.boss) yield S.boss; }
   const targets = () => S.boss ? S.en.concat([S.boss]) : S.en;
@@ -350,7 +376,18 @@ window.Game = (() => {
     if (s.wave) s.hr.guncelle(dt); if (s.paused || s.over) return;
     { const ev = s.ol.gezgin(dt); if (ev) { s.paused = true; cb.onEvent(ev); return; } }
     if (s.betweenT <= 0) s.ol.tik(dt); else if (s.ol.acilsinMi()) { s.paused = true; cb.onEvent(s.ol.ac()); return; }
-    if (s.betweenT > 0) { s.betweenT -= dt; if (s.betweenT <= 0) nextWave(); }
+    if(s.kb){
+      // Süre ilerlerken savaş alanını temizleme veya üretimi durdurma.
+      const tier=1+Math.floor(s.t/30);
+      if(tier!==s.wave){
+        s.wave=tier;s.wavesDone=tier-1;
+        if(s.hx)s.hx.waveEnd();
+        if(s.pet)s.pet.waveEnd();
+        waveBonuses(s);
+      }
+      if(!s.boss && s.t>=s.nextBoss)spawnBoss(5*(1+s.bossesKilled.length));
+      spawnTick(dt);
+    }else if (s.betweenT > 0) { s.betweenT -= dt; if (s.betweenT <= 0) nextWave(); }
     else if (!s.boss) { s.waveT += dt; spawnTick(dt); if (s.waveT >= s.waveLen && s.wave % 5 !== 0) waveDone(); }
     else spawnTick(dt);
     // hareket
@@ -606,8 +643,8 @@ window.Game = (() => {
     let i = 0; for (const id in p.sk) { const x = 64 + i * 21, y = 57, sk = s.skMap[id]; c.fillStyle = sk.pool === 'ortak' ? '#3d5f80' : s.ch.c; c.beginPath(); c.arc(x + 8, y + 8, 9, 0, TAU); c.fill(); c.fillStyle = mastered(id) ? '#ffd23a' : '#fff'; c.font = '700 12px "Source Sans 3",sans-serif'; c.textAlign = 'center'; c.fillText(p.sk[id] >= 5 ? '★' : p.sk[id], x + 8, y + 12); c.textAlign = 'left'; i++; }
     // üst orta: dalga
     c.textAlign = 'center'; c.fillStyle = '#f1e9dc'; c.font = '700 18px Cinzel,serif';
-    c.fillText((s.kabus ? s.kb.n + ' · ' : '') + 'Dalga ' + Math.max(1, s.wave) + (s.endless ? '' : ' / 15'), VW / 2, 92);
-    if (!s.boss && s.wave && s.betweenT <= 0 && s.wave % 5) { c.fillStyle = '#3a3027'; c.fillRect(VW / 2 - 50, 98, 100, 4); c.fillStyle = '#e8913a'; c.fillRect(VW / 2 - 50, 98, 100 * Math.min(1, s.waveT / s.waveLen), 4); }
+    c.fillText(s.kb ? s.kb.n+' '+clock(s.t) : 'Dalga ' + Math.max(1, s.wave) + (s.endless ? '' : ' / 15'), VW / 2, 92);
+    if (!s.kb && !s.boss && s.wave && s.betweenT <= 0 && s.wave % 5) { c.fillStyle = '#3a3027'; c.fillRect(VW / 2 - 50, 98, 100, 4); c.fillStyle = '#e8913a'; c.fillRect(VW / 2 - 50, 98, 100 * Math.min(1, s.waveT / s.waveLen), 4); }
     // 5 elitte bir parşömen sayacı ve süren lanet
     if (s.ol.kesilen) for (let i = 0; i < 5; i++) { const x = VW / 2 - 28 + i * 14, y = 113, on = i < s.ol.kesilen % 5; c.globalAlpha = on ? 1 : .35; c.fillStyle = on ? '#ffd23a' : '#8a8478'; c.beginPath(); c.moveTo(x - 5, y - 4); c.lineTo(x - 2, y - 1); c.lineTo(x, y - 6); c.lineTo(x + 2, y - 1); c.lineTo(x + 5, y - 4); c.lineTo(x + 4, y + 3); c.lineTo(x - 4, y + 3); c.fill(); c.globalAlpha = 1; }
     const curse = s.ol.lanet ? 'Lanet: ' + s.ol.lanet.n : s.ol.av ? 'Av çağrısı' : ''; if (curse) { c.fillStyle = s.ol.lanet ? '#d9a8ff' : '#ff9a7a'; c.font = '700 13px "Source Sans 3",sans-serif'; c.fillText(curse, VW / 2, s.ol.kesilen ? 133 : 118); }
@@ -623,6 +660,14 @@ window.Game = (() => {
     raf = requestAnimationFrame(loop);
     if (!S) return;
     const dt = Math.max(0, Math.min(1 / 30, (now - last) / 1000)); last = now;
+    if(!S.paused&&!S.over&&showFPS&&!document.hidden){
+      if(!fpsStart){fpsStart=now;frames=0}
+      else frames++;
+      if(now-fpsStart>=500){
+        document.getElementById('fps').textContent=Math.round(frames*1000/(now-fpsStart))+' FPS';
+        fpsStart=now;frames=0;
+      }
+    }else fpsStart=0;
     if (!S.paused && !S.over) update(S.his.slow(dt));
     if (!S) return;
     if (S.paused || S.over) {
@@ -638,5 +683,5 @@ window.Game = (() => {
     for(const k of [f.a,f.b])grant(k,Math.max(0,3-lv(k)));
     S.fuse.f=f;S.fuse.on=true;S.route.active=f.id;toast(f.n);return true;
   }
-  return { gmRoute, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
+  return { gmRoute, clock, setFPS, get showFPS(){return showFPS}, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
 })();
