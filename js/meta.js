@@ -439,6 +439,19 @@
     { id: 'kabus', n: 'Kabus', i: 'hskull', get open() { return ST.kabus.acik > 0; }, sub: () => ST.kabus.acik ? D.KABUS[kbSel()].n + ' · altın ×' + String(D.KABUS[kbSel()].gold).replace('.', ',') : 'Önce 15 dalgayı bitir' },
     { id: 'ortak', n: 'Ortak', i: 'hero', open: false, sub: () => 'Yakında' },
   ];
+  let biome='zindan';
+  try {if(localStorage.getItem('naraku.map')==='col')biome='col'} catch {}
+  function selectMap(){
+    $('ov').dataset.mode='map';
+    $('ov').innerHTML=`<div class="modal"><h2>Harita seç</h2>
+      ${['zindan','col'].map(id=>`<button class="tile atlas" data-act="mapset" data-id="${id}" aria-pressed="${biome===id}"><canvas width="155" height="46" aria-hidden="true"></canvas><span>${id==='col'?'Güneş Çölü':'Zindan'}${biome===id?' · Seçili':''}</span></button>`).join('')}
+      <button class="btn alt" data-act="closeov2" style="width:100%">Geri</button></div>`;
+    $('ov').classList.remove('hide');
+    for(const b of $('ov').querySelectorAll('.atlas')){
+      const c=b.querySelector('canvas').getContext('2d');
+      c.translate(-36,-75);ZEMIN8(23,b.dataset.id).ground(c,0,0,155,46,0);
+    }
+  }
   let mode = 'savas'; const kbSel = () => Math.max(1, Math.min(ST.kabus.sec || ST.kabus.acik, ST.kabus.acik));
   function viewHome() {
     const c = charById(ST.sel), L = ST.chars[c.id].lv;
@@ -450,7 +463,8 @@
         <span class="row" style="gap:6px;font-weight:900;font-size:14px;justify-content:center">${MENU8.img(IKON8.yildiz)}Güç ${fmt(power(c.id))} · Sv. ${L}${c.hero ? ` · <span style="color:${RAR[c.rar].c}">${RAR[c.rar].n}</span>` : ''}</span></div></div>
       <div class="modes" role="group" aria-label="Oyun modu">${MODES.map(m => `<button class="tile mode ${m.id === mode ? 'on' : ''}" data-act="mode" data-id="${m.id}" aria-pressed="${m.id === mode}" title="${m.sub()}">${YG.img('mod_' + m.id)}<span><span class="lo">${m.n}</span></span></button>`).join('')}</div>
       <div class="mbilgi">${mode === 'kabus' && ST.kabus.acik ? `<div class="kbsec" role="group" aria-label="Kabus kademesi">${[1, 2, 3, 4, 5].map(k => `<button class="tile fb ${k === kbSel() ? 'on' : ''}" data-act="kabus" data-k="${k}" ${k > ST.kabus.acik ? 'disabled' : ''} aria-label="${D.KABUS[k].n}${k > ST.kabus.acik ? ', kilitli' : ''}" aria-pressed="${k === kbSel()}">${k}${ST.kabus.gecti.includes(k) ? ' ✓' : ''}</button>`).join('')}</div><p class="kbtxt">Kesintisiz · Rekor ${Game.clock(ST.kabus.records?.[kbSel()]||0)} · Can ×${String(D.KABUS[kbSel()].hp).replace('.', ',')}, hasarı ×${String(D.KABUS[kbSel()].dmg).replace('.', ',')}${ST.kabus.gecti.includes(kbSel()) ? '' : ` · İlk geçiş ${GEM}${D.KABUS[kbSel()].ilk}`}</p>` : `<p class="kbtxt">${mode === 'savas' ? (ST.stats.best ? MODES[0].sub() : '15 dalga, 5, 10 ve 15. dalgada boss') : MODES.find(m => m.id === mode).sub()}</p>`}</div>
-      <button class="tile playbtn" data-act="play" ${MODES.find(m => m.id === mode).open ? '' : 'disabled'}><span class="lo">${!MODES.find(m => m.id === mode).open ? (mode === 'kabus' ? 'KİLİTLİ' : 'YAKINDA') : ST.tut ? 'OYNA' : 'ÖĞRETİCİ'}</span></button>
+      <div class="launch"><button class="tile mapbtn" data-act="maps" aria-label="Harita seç"><span>Harita</span><b>${biome==='col'?'Çöl':'Zindan'}</b></button>
+      <button class="tile playbtn" data-act="play" ${MODES.find(m => m.id === mode).open ? '' : 'disabled'}><span class="lo">${!MODES.find(m => m.id === mode).open ? (mode === 'kabus' ? 'KİLİTLİ' : 'YAKINDA') : ST.tut ? 'OYNA' : 'ÖĞRETİCİ'}</span></button></div>
       ${!ST.tut ? '<p class="sub" style="max-width:300px;text-align:center">İlk oyun öğreticidir. Bitince 4 parçalık başlangıç ekipmanı ve diğer sekmeler açılır.</p>' : ''}
       ${!Store.ok && window.claude?.use ? '<p class="sub" style="font-size:13px">Hesaba bağlanılamadı; ilerleme şimdilik bu cihazda.</p>' : ''}
     </div>`;
@@ -663,7 +677,7 @@
     $('menu').classList.add('hide'); $('stage').classList.remove('hide');
     YG.hazirla([...SKILLS[ST.sel], ...SKILLS.ortak].map(s => s.id).concat(D.FUSIONS[ST.sel]?.id || [], 'iksir', 'altin50'));
     const L = ST.chars[ST.sel].lv;
-    OU.start(run?.d); Game.start({ devam: run?.d, tree: ST.chars[ST.sel].tree, charId: ST.sel, charLv: L, gold20: L >= 20, gear: gearBonus(ST.sel), oz: OZEL.worn(ST.oz, ST.sel), tutorial: !ST.tut, kabus: run ? run.kabus : mode === 'kabus' && ST.tut ? kbSel() : 0, pet: { id: ST.pets.sel, lv: PU.level(ST.pets.sel), gold: 100 - (ST.pets.tuk[0] === dkey() ? ST.pets.tuk[1] : 0) } });
+    OU.start(run?.d); Game.start({ biome, devam: run?.d, tree: ST.chars[ST.sel].tree, charId: ST.sel, charLv: L, gold20: L >= 20, gear: gearBonus(ST.sel), oz: OZEL.worn(ST.oz, ST.sel), tutorial: !ST.tut, kabus: run ? run.kabus : mode === 'kabus' && ST.tut ? kbSel() : 0, pet: { id: ST.pets.sel, lv: PU.level(ST.pets.sel), gold: 100 - (ST.pets.tuk[0] === dkey() ? ST.pets.tuk[1] : 0) } });
   }
   function levelUp(cards, plv, title) {
     const ch = charById(ST.sel);
@@ -793,6 +807,12 @@
       return;
     }
     if (a === 'info') return infoModal(charView || ST.sel);
+    if(a==='maps')return selectMap();
+    if(a==='mapset'){
+      biome=ds.id==='col'?'col':'zindan';
+      try{localStorage.setItem('naraku.map',biome)}catch{}
+      $('ov').dataset.mode='';$('ov').classList.add('hide');render();return;
+    }
     if(a==='fps'){
       Game.setFPS(!Game.showFPS);el.setAttribute('aria-pressed',String(Game.showFPS));
       el.textContent='FPS göstergesi · '+(Game.showFPS?'Açık':'Kapalı');return;
