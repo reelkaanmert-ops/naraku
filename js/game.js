@@ -80,6 +80,7 @@ window.Game = (() => {
     S.his = HIS(); S.hr = HARITA(API); S.ol = OLAY(API, o.tutorial || o.olayKapali); S.hx = window.HEROX ? HEROX(API, ch) : null; if (S.hx) S.hx.init(); S.fuse = window.FUSE && D.FUSIONS[ch.id] ? FUSE(API, ch) : null;
     S.pet = o.pet && window.PETX ? PETX(API, o.pet) : null; S.oz = o.oz ? OZELX(API, o.oz) : null; // {id, lv, gold: bugün kalan mimik altını}
     recalc(); S.p.hp = S.p.maxhp;
+    YOLLAR.init(S,o.devam?.route);
     if (o.devam) resume(o.devam);
     else {
       if (S.tree.key.basla) S.p.sk[S.tree.key.basla] = 1;
@@ -92,7 +93,7 @@ window.Game = (() => {
   const KEEP = ['kills', 'picks', 'wavesDone', 'bossesKilled', 'bonusGold', 'petGold', 'endless', 'endlessWaves', 'farXp', 'scroll'], KEEPP = ['lv', 'xp', 'need', 'sk', 'hpBuff', 'bonus4', 'lastStand', 'kills100', 'diriUsed', 'balikUsed'];
   function dump() {
     const s = S; if (!s || s.over || !s.wave || s.tutorial) return null;
-    const d = { charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
+    const d = { route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
     for (const k of KEEP) d.s[k] = s[k]; for (const k of KEEPP) d.p[k] = s.p[k]; return d;
   }
   function resume(d) {
@@ -117,6 +118,7 @@ window.Game = (() => {
     const s = S; s.wavesDone = s.wave; s.betweenT = 3; heal(s.p.maxhp * ((s.kb ? s.kb.heal : .1) + s.tree.st.dalgacan)); if (s.hx) s.hx.waveEnd(); if (s.pet) s.pet.waveEnd();
     if (mastered('yenilen')) heal(s.p.maxhp * .2);
     if (mastered('miknatis')) for (const g of s.gems) g.pull = true;
+    if(s.route && (s.wave===5||s.wave===10))s.route.swap=true;
     s.ol.dalgaSonu(); if (s.wave === 15 && !s.endless) { s.paused = true; cb.onVictory(result()); return; }
     if (s.endless) s.endlessWaves = (s.endlessWaves || 0) + 1;
   }
@@ -209,7 +211,9 @@ window.Game = (() => {
   }
   const kanSinir = () => S.p.maxhp * (.005 + .005 * lv('kan'));
   function kanCek(v) { const p = S.p; v = Math.max(0, Math.min(v, p.kanHak ?? kanSinir())); p.kanHak = (p.kanHak ?? kanSinir()) - v; heal(v); }
-  function heal(v) { const p = S.p; v *= S.ol.iyilesme(); p.hp = Math.min(p.maxhp, p.hp + v); }
+  function heal(v) { const p = S.p; v *= S.ol.iyilesme();
+    if(S.route?.active==='kandalgasi' && p.hp+v>p.maxhp)S.fuse.bank=Math.min(p.dmg*3,(S.fuse.bank||0)+6*(p.hp+v-p.maxhp));
+    p.hp = Math.min(p.maxhp, p.hp + v); }
   function hitPlayer(d, src, kind) {
     const s = S, p = s.p;
     if (p.inv > 0 || (p.spin > .06 && mastered('kasirga'))) return;
@@ -221,7 +225,8 @@ window.Game = (() => {
       if (mastered('koruyucu')) { shock(p.x, p.y, 110, p.dmg * 2); }
       s.fx.push({ k: 'ring', x: p.x, y: p.y - 20, r: 34, t: 0, d: .4, col: '120,200,255' }); return;
     }
-    if (s.oz) d = s.oz.hurt(d); d *= (1 - p.red) * s.ol.m.gelen; if (s.tree.key.nefes && p.hp < p.maxhp * .3) d *= .75; if (s.wave > 15 && !s.z) d *= 1.05 ** (s.wave - 15); if (s.boss && s.boss.age > 120 && !s.z) d *= 1.1 ** ((s.boss.age - 120) / 15); p.hp -= d; p.inv = .35; s.his.shake(3.2);
+    if (s.oz) d = s.oz.hurt(d); d *= (1 - p.red) * s.ol.m.gelen; if (s.tree.key.nefes && p.hp < p.maxhp * .3) d *= .75; if (s.wave > 15 && !s.z) d *= 1.05 ** (s.wave - 15); if (s.boss && s.boss.age > 120 && !s.z) d *= 1.1 ** ((s.boss.age - 120) / 15); if(s.route?.active==='misilleme')s.fuse.bank=Math.min(p.dmg*6,(s.fuse.bank||0)+d*3);
+    p.hp -= d; p.inv = .35; s.his.shake(3.2);
     s.nums.push({ x: p.x, y: p.y - 46, v: Math.round(d), t: 0, hurt: true });
     if (src && p.thorn) { hurt(src, d * p.thorn * 3, { kb: mastered('diken') ? 30 : 0 }); }
     if (s.ch.id === 'okcu' && s.charLv >= 5 && p.boostCd <= 0) { p.boost = 1; p.boostCd = 5; }
@@ -257,6 +262,12 @@ window.Game = (() => {
         if (da <= half || dd < 18) hurt(e, d, { kb: 8 });
         else if (mastered('genis') && da > Math.PI - .6 && dd < p.range * .6) hurt(e, d * .5, { kb: 6 });
       }
+      if(s.route?.active==='kandalgasi' && s.fuse.bank){
+        const dmg=s.fuse.bank;s.fuse.bank=0;
+        const x=p.x+Math.cos(ang)*110,y=p.y+Math.sin(ang)*110;
+        s.fx.push({k:'ring',x,y,r:85,t:0,d:.3,col:'255,40,70'});
+        for(const e of targets())if((e.x-x)**2+(e.y-y)**2<85**2)hurt(e,dmg,{kb:12});
+      }
       p.swings++;
       if (lv('sarsinti') && p.swings % (mastered('sarsinti') ? 2 : 3) === 0) shock(p.x, p.y, 105, sv('sarsinti') * p.dmg / ch.dmg);
     } else if (ch.kind === 'arrow') {
@@ -290,6 +301,7 @@ window.Game = (() => {
     if (mastered('mana')) { p.manaT += dt; if (p.manaT >= 20) { p.manaT = 0; let best = null; for (const k in s.cds) if (!best || s.cds[k] > s.cds[best]) best = k; if (best) s.cds[best] = 0; } }
     if (lv('kalkan') && any && nearest(p.x, p.y, 140) && ready('kalkan', mastered('kalkan') ? 4 : 6)) {
       const t = nearest(p.x, p.y, 140), a = Math.atan2(t.y - p.y, t.x - p.x); p.dash = { a, t: .22 };
+      if(s.route?.active==='misilleme' && s.fuse.bank){shock(p.x,p.y,145,s.fuse.bank);s.fuse.bank=0}
       for (const e of targets()) { const dx = e.x - p.x, dy = e.y - p.y; const along = dx * Math.cos(a) + dy * Math.sin(a), side = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (along > -10 && along < 110 && side < 34) hurt(e, sv('kalkan') * p.dmg / s.ch.dmg, { kb: 45, stun: 1 }); }
       s.fx.push({ k: 'dash', x: p.x, y: p.y - 18, a, t: 0, d: .25 });
     }
@@ -357,7 +369,10 @@ window.Game = (() => {
     actives(dt); if (s.hx) s.hx.tick(dt);
     if (s.tree.st.yen) { p.agacT = (p.agacT || 0) + dt; if (p.agacT >= 5) { p.agacT = 0; heal(s.tree.st.yen); } }
     if (s.tree.st.kalabalik) { p.crowdT = (p.crowdT || 0) - dt; if (p.crowdT <= 0) { p.crowdT = .25; p.crowd = 0; for (const e of s.en) if (dist2(e, p) < 130 * 130) p.crowd++; } }
-    if (p.atesT > 0) { p.atesT -= dt; if (p.atesT <= 0) recalc(); } if (s.fuse) s.fuse.tick(dt); if (s.pet) s.pet.update(dt); if (s.oz) s.oz.tick(dt);
+    if (p.atesT > 0) { p.atesT -= dt; if (p.atesT <= 0) recalc(); } if (s.fuse) {
+      if (s.route?.active && s.route.active !== D.FUSIONS[s.ch.id].id) YOLLAR.tick(s,dt,API);
+      else s.fuse.tick(dt);
+    } if (s.pet) s.pet.update(dt); if (s.oz) s.oz.tick(dt);
     // canavarlar
     const grid = new Map(), cell = 40, key = (x, y) => Math.floor(x / cell) * 100003 + Math.floor(y / cell), far2 = farAway() ** 2;
     for (const e of s.en) { if (dist2(e, p) > far2) { const o = ringPos(); e.x = o.x; e.y = o.y; } const k = key(e.x, e.y); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); }
@@ -467,8 +482,9 @@ window.Game = (() => {
     const opt = s.offerOpt || {}; s.offerOpt = null;
     const n = p.bonus4 === 'ready' ? 4 : 3; if (p.bonus4 === 'ready') p.bonus4 = 'used';
     const cards = [], used = new Set(), fu = s.fuse, FD = fu && !fu.on && fu.f;
-    if (FD && p.sk[FD.a] >= 5 && p.sk[FD.b] >= 5 && !opt.pool) cards.push({ fusion: FD });
-    const mate = id => FD && ((id === FD.a && p.sk[FD.b] >= 5) || (id === FD.b && p.sk[FD.a] >= 5)); // eşi ustalaştıysa iki kat sık gelir
+    if (s.route && !opt.pool) YOLLAR.offer(s,cards,used,avail('kit'));
+    else if (FD && p.sk[FD.a] >= 5 && p.sk[FD.b] >= 5 && !opt.pool) cards.push({ fusion: FD });
+    const mate = id => !s.route && FD && ((id === FD.a && p.sk[FD.b] >= 5) || (id === FD.b && p.sk[FD.a] >= 5)); // eşi ustalaştıysa iki kat sık gelir
     for (let i = cards.length; i < n; i++) {
       let pool = opt.pool || (Math.random() < .6 ? 'kit' : 'ortak');
       let list = avail(pool).filter(x => !used.has(x.id));
@@ -478,12 +494,23 @@ window.Game = (() => {
       const w = list.map(x => (p.sk[x.id] ? 1.5 : 1) * (mate(x.id) ? 2 : 1)), tot = w.reduce((a, b) => a + b); let r = Math.random() * tot, k = 0; while (r > w[k]) r -= w[k++];
       const sk = list[k]; used.add(sk.id); cards.push({ sk, pool, lv: Math.min(5, (p.sk[sk.id] || 0) + (opt.arti || 1)) });
     }
+    if (s.route?.swap && !opt.pool && cards.length<4) {
+      const old=s.kit.filter(k=>p.sk[k.id] && !(fu.on && [fu.f.a,fu.f.b].includes(k.id)));
+      const fresh=s.kit.filter(k=>!p.sk[k.id]);
+      if(old.length && fresh.length && Object.keys(p.sk).length>=6+(fu.on?1:0)){
+        const from=pick(old), to=pick(fresh);
+        s.swapShown=true;cards.push({swap:from,sk:to,lv:Math.min(3,p.sk[from.id])});
+      }
+    }
     if (!cards.length) cards.push({ special: 'potion' }, { special: 'gold' });
     const baslik = opt.baslik || (s.scroll > s.pendingLv ? 'Yetenek parşömeni' : ''); if (baslik && !opt.baslik) s.scroll--; cb.onLevelUp(cards, p.lv, baslik);
   }
   function choose(card) {
     const s = S, p = s.p; s.picks++; s.offering = false;
-    if (card.fusion) { s.fuse.on = true; toast('Birleşim: ' + card.fusion.n + '!'); }
+    if(s.route && s.swapShown)s.route.swap=false;
+    s.swapShown=false;
+    if(card.swap){delete p.sk[card.swap.id];grant(card.sk.id,card.lv);}
+    else if (card.fusion) { s.fuse.on = true; s.fuse.f=card.fusion; if(s.route)s.route.active=card.fusion.id; toast('Birleşim: ' + card.fusion.n + '!'); }
     else if (card.special === 'potion') heal(p.maxhp * .3);
     else if (card.special === 'gold') s.bonusGold = (s.bonusGold || 0) + 50;
     else {
@@ -506,7 +533,7 @@ window.Game = (() => {
     // yer etkileri
     const E8 = EFEKT8.ac(c); s.his.ground(E8); for (const z of s.zones) EFEKT8.TEMEL.has(z.k) && EFEKT8.yer(E8, z, t);
     if (s.pet) s.pet.ground(E8);
-    if (s.hx) s.hx.drawGround(E8); if (s.fuse) s.fuse.draw(E8); EFEKT8.etler(E8, s.meat, t); EFEKT8.taslar(E8, s.gems, t); EFEKT8.kapat(c);
+    if (s.hx) s.hx.drawGround(E8); if (s.fuse && !s.fuse.f.icon) s.fuse.draw(E8); EFEKT8.etler(E8, s.meat, t); EFEKT8.taslar(E8, s.gems, t); EFEKT8.kapat(c);
     // et
         // taşlar
     s.his.bodies(c, (q, k) => FG8.olen(c, q.e, q.x, q.y - Math.sin(k * Math.PI) * 16, k));
@@ -604,5 +631,12 @@ window.Game = (() => {
     } else frozenFrame = null;
     render();
   }
-  return { _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
+  function gmRoute(id){
+    if(!Hesap.gm||!S?.route||!S.paused||S.offering||S.fuse.on)return;
+    const f=YOLLAR.paths[S.ch.id].find(x=>x.id===id);if(!f)return;
+    if(Object.keys(S.p.sk).length+[f.a,f.b].filter(k=>!S.p.sk[k]).length>7)return;
+    for(const k of [f.a,f.b])grant(k,Math.max(0,3-lv(k)));
+    S.fuse.f=f;S.fuse.on=true;S.route.active=f.id;toast(f.n);return true;
+  }
+  return { gmRoute, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
 })();
