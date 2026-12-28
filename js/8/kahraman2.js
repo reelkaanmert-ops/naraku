@@ -88,7 +88,8 @@
 ..β.nGβγγβkS..
 ....ngwkwkS...
 .....ggSSS....`);
-    const by = -22; if (q.iz) { const L2 = q.iz === 1 ? 32 : 16; for (let i = 0; i < L2; i++) { const z = i / L2, w = (1 + i * .3) * (z > .72 ? Math.sqrt(Math.max(.05, 1 - ((z - .72) / .28) ** 2)) : 1); for (let v = -w; v <= w; v += 1) { const t = Math.abs(v) / w, sb = (i * 7 + R(v) * 5 + 90) % 5; if (sb === 0 && i > L2 * .6) continue; n(8 + i, R(by + v + i * .15), t < .35 && i < L2 * .7 ? 'γ' : t < .7 ? 'β' : 'α'); } } } else { n(8, by, 'β'); n(9, by - 2 - s, 'α'); }
+    // Maskenin içindeki köz. Alevi efekt8c hedef doğrultusunda çizer.
+    if (q.iz) { r(0,-22,5,1,'β'); r(2,-22,2,1,'γ'); }
     kol(q.iz ? { ...q, el: [5, -11] } : q, ['m', 'δ', 'α'], '2'); } };
 
   H.suret = { boy: 2, poz: 'vur', ciz(q, ev) {
@@ -194,13 +195,12 @@ b.bwb....bwb.b
     if (q.iz === 1) { iz(3, -15, 23, -1.6, 0, 'γ', 'β'); for (const [x, y] of [[24, -26], [28, -18], [20, -33]]) n(x, y, 'γ'); } } };
 
   const uret = f => kirp(on(buf(TW, TH), f), OX, OY);
-  const YER = [0, -1, 0, -1];
   // Kareler ilk istendiğinde üretilir: açılışta sekiz karakterin bütün kareleri beklenmez.
   const yap = id => { const h = H[id], o = {}, g = F.guc[id], ham = {}; let c = null;
-    if (h.ozel) for (const k in h.kareler) o[k] = h.kareler[k].map(q => uret(() => h.ozel(q)));
+    if (h.ozel) Object.assign(o, HAREKET8.bow(h.kareler, q => uret(() => h.ozel(q))));
     else {
-      const P = POZ[h.poz], kare = (q, ev, by = 0) => uret(() => { BOY = h.boy || 0; DX = q.a || 0; DY = (q.b || 0) + by - BOY; h.ciz(q, ev); DX = DY = BOY = 0; });
-      o.bekle = P.bekle.map(q => kare(q, null)); o.yuru = [0, 1, 2, 3].map(i => kare({ el: [P.el[0] + [1, 0, -1, 0][i], P.el[1]], ac: P.ac + [3, 0, -3, 0][i], b: 0 }, i, YER[i])); o.saldir = P.saldir.map(q => kare(q, 'g')); o.vurul = [kare(P.vurul, 'g')];
+      const P = POZ[h.poz], kare = (q, ev, by = 0) => uret(() => { BOY = h.boy || 0; DX = q.a || 0; DY = (q.b || 0) + by - BOY; h.ciz(q, ev); HAREKET8.trace(id, q); DX = DY = BOY = 0; });
+      Object.assign(o, HAREKET8.frames(id, P, kare));
     }
     // güç rengi: sırttan vuran ışık + kumaş; altın hâlde de kalır
     for (const h in o) { ham[h] = o[h].map(b => PX.boya(b, g.isik)); o[h] = ham[h].map(b => PX.guc(b, id, { kumas: g.kumas, kenar: 'sol' })); }
