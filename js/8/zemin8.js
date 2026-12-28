@@ -1,6 +1,6 @@
 // 8 bit zindan zemini. ZEMIN8(tohum), js/zemin.js ile aynı kapı: ground, ahead, props. px.js ve art.js'ten sonra yüklenir.
 // Dünya biriminden oyun pikseline geçişi tuvalin dönüşümünden okur. Zemin parça parça, kendi tuvalinde bir kez üretilir; karede yalnız hazır parçalar basılır.
-window.ZEMIN8 = seed => {
+window.ZEMIN8 = (seed, biome) => {
   const { ID, DK, PAL, bay, buf, on, px, rect, line, poly, ell, put, outline } = PX, F = Math.floor, R = Math.round, TS = 28, TH = 18, CW = TS * 8, CH_ = TH * 12;
   const h = (x, y, k) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + seed, 2147483629); n = Math.imul(n ^ (n >>> 13), 1274126177); n = Math.imul(n ^ (n >>> 16), 2246822519); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
   const noise = (x, y, q) => { const a = F(x), b = F(y), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b); return (h(a, b, q) * (1 - u) + h(a + 1, b, q) * u) * (1 - v) + (h(a, b + 1, q) * (1 - u) + h(a + 1, b + 1, q) * u) * v; };
@@ -42,7 +42,58 @@ window.ZEMIN8 = seed => {
     mezar(r) { for (let i = 0; i < 3; i++) { const x = 64 + i * 34, y = 84; rect(x + 1, y + 1, 24, 46, 'k'); rect(x - 1, y - 1, 24, 46, 'k'); rect(x, y, 22, 44, 'S'); rect(x, y, 22, 1, 'g'); rect(x, y, 1, 44, 'g'); rect(x + 21, y + 1, 1, 43, 's'); rect(x + 1, y + 42, 21, 2, 's'); rect(x + 9, y + 7, 4, 24, 'd'); rect(x + 5, y + 13, 12, 4, 'd'); if (r(i) < .5) { line(x + 2, y + 27, x + 9, y + 34, 'k'); line(x + 9, y + 34, x + 20, y + 30, 'k'); line(x + 9, y + 35, x + 12, y + 42, 'k'); } for (let q = 0; q < 6; q++) px(x + 2 + r(i * 9 + q + 20) * 18, y + 36 + r(i * 9 + q + 60) * 6, 'C'); } },
   };
   const ADLAR = Object.keys(BUYUK), TUV = b => { const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; PX.blit(b, c.getContext('2d')); return c; };
+  // Güneşli kum yüzeyi ve küçük süsler tek seferde parça tuvaline basılır.
+  function col(cx,cy){
+    const cv=document.createElement('canvas');cv.width=CW;cv.height=CH_;
+    const c=cv.getContext('2d');
+    const r=k=>h(cx,cy,k);
+    function block(x,y,w,b,color){c.fillStyle=color;c.fillRect(F(x),F(y),w,b)}
+    block(0,0,CW,CH_,'#e4b478');
+    // Rüzgâr çizgilerini dünya koordinatlarına bağla, sınırda kesinti olmasın.
+    for(let x=0;x<CW;x+=2){
+      const X=cx*CW+x;
+      for(let j=cy*4-1;j<=cy*4+4;j++){
+        const y=j*54-cy*CH_+12*Math.sin(X*.021+j*4)+5*Math.sin(X*.047+j);
+        const depth=F(6+6*Math.sin(X*.029+j*7));
+        if(depth>1){
+          block(x,y,2,depth,'#dba86f');
+          block(x,y-2,2,2,'#f2c789');
+          if(depth>8)block(x,y+depth+3,2,1,'#d7a46a');
+        }
+      }
+    }
+    for(let i=0;i<175;i++){
+      const x=r(i*3)*CW,y=r(i*3+1)*CH_;
+      block(x,y,1+F(r(i*3+2)*3),1,i%2?'#cc965e':'#f3cc91');
+    }
+    for(let i=0;i<5;i++){
+      const x=15+F(r(701+i)*190),y=22+F(r(710+i)*179);
+      block(x-6,y,16,2,'#c48e59');block(x-3,y+2,10,1,'#d39b62');
+      if(i===0&&r(720)<.68){
+        block(x-2,y-15,5,16,'#516838');block(x-1,y-16,3,16,'#879144');
+        block(x-1,y-14,1,12,'#c0b661');
+        for(const d of [-1,1]){
+          const b=d<0?6:9;
+          block(x+(d<0?-6:2),y-b,5,3,'#53693a');
+          block(x+(d<0?-7:5),y-b-4,3,6,'#728842');
+          block(x+(d<0?-7:5),y-b-4,1,5,'#b7b35c');
+        }
+        block(x-1,y-18,3,2,'#c95738');
+      }else if(i===1&&r(721)<.5){
+        block(x-5,y-11,11,12,'#af6843');block(x-4,y-11,6,11,'#d18450');
+        block(x-6,y-13,13,4,'#b06a43');block(x-6,y-14,11,3,'#ffda94');
+        block(x-6,y-5,12,2,'#97593e');block(x-6,y-4,10,1,'#e29a5a');
+        block(x-7,y-1,15,2,'#c5834a');
+      }else{
+        block(x-4,y-3,8,4,'#b07950');block(x-3,y-4,5,3,'#d99056');
+        block(x-3,y-4,4,1,'#f7ce8d');block(x+6,y-1,3,2,'#a96e4a');
+      }
+    }
+    return cv;
+  }
+  const desert=biome==='col';
   function uret(cx, cy) {
+    if(desert)return col(cx,cy);
     const X0 = cx * CW, Y0 = cy * CH_, n = CW * CH_, b = buf(CW, CH_);
     const renk = b.d;
     // Taş deseni ve bölge taş başına bir kez hesaplanır.
@@ -128,9 +179,10 @@ window.ZEMIN8 = seed => {
   let son = null;
   return {
     ground(c, x, y, w, H, t) {
-      const v = son = cevir(c), X = -v.ox, Y = -v.oy, m = maskeler(v.w, v.h);
+      const v = son = cevir(c), X = -v.ox, Y = -v.oy, m = desert ? null : maskeler(v.w, v.h);
       duz(c, () => {
         ser(c, X, Y, v.w, v.h);
+        if(desert)return;
         c.drawImage(m, 0, 0);
         tara(X, Y, v.w, v.h, s => { if (s.k === 'mangal') { const a = ates(s)[kare(t + s.x, 3, 6)]; c.drawImage(a.cv, a.x - X, a.y - Y); } });
       });
@@ -146,7 +198,7 @@ window.ZEMIN8 = seed => {
       }
     },
     props(x, y, w, H, t) {
-      if (!son) return []; const o = [], X = -son.ox, Y = -son.oy; tara(X, Y, son.w, son.h, s => o.push({ y: s.y / son.k, prop: 1, body: c => duz(c, () => {
+      if (desert || !son) return []; const o = [], X = -son.ox, Y = -son.oy; tara(X, Y, son.w, son.h, s => o.push({ y: s.y / son.k, prop: 1, body: c => duz(c, () => {
         const u = s.x - X, v = s.y - Y;
         if (s.k === 'mangal') { golge(c, u, v, 7); P0(c, ART.mangal[kare(t + s.x, 3, 7)], u - 7, v - 17); }
         else if (s.k === 'mum') { golge(c, u, v, 7); P0(c, ART.mum[kare(t, 2, 6)], u - 6, v - 12); P0(c, ART.mum[kare(t + .1, 2, 6)], u + 1, v - 9); }
