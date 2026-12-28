@@ -42,7 +42,7 @@
         home.querySelector(step<0?'.arr.l':'.arr.r').click();
         mark(menu.querySelector('.playbtn:enabled')||menu.querySelector('.mode.on'));return;
       }
-      mark(step<0?home.querySelector('.mode.on'):menu.querySelector('#nav button.on'));return;
+      mark(step<0?home.querySelector('.mapbtn'):menu.querySelector('#nav button.on'));return;
     }
     if(confirm){
       const target=active||(modal?first():null);
@@ -52,6 +52,9 @@
     let list=buttons(root);
     if(!list.length)return;
     if(!active&&!modal){mark(root.querySelector('.cpanel button,.akutu button,.cc')||list[0]);return}
+    if(home && active?.matches('.mapbtn')){
+      mark(step<0||play.disabled?home.querySelector('.mode.on'):play);return;
+    }
     if(home && active?.matches('.mode') && !horizontal && step>0 && !play.disabled){mark(play);return}
     if(home && active?.closest('#nav') && !horizontal && step<0 && !play.disabled){mark(play);return}
     if(active?.matches('.cc')&&!horizontal){
