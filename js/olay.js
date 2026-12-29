@@ -51,7 +51,7 @@ window.OLAY = (() => {
       const T = E.tur[id], w = S().wave, k = A.hpMul(w) * (1 + E.dalgaCan * w), e = A.spawnEnemy(T.taban);
       Object.assign(e, { elite: id, hp: T.hp * k, max: T.hp * k, dmg: T.dmg * (S().kb ? S().kb.dmg : 1) * (1 + .05 * (w - 1)), spd: T.spd * (1 + Math.min(.25, .015 * w)), r: T.r, xp: 1, w, dogum: S().t });
       if (T.kalkan) e.kalkan = e.kalkanMax = T.kalkan * k;
-      ist.elit++; A.toast('Elit: ' + T.n); return e;
+      ist.elit++; A.toast('Elit: ' + (D.V2.eliteName(id,e)||T.n)); return e;
     }
     function dalgaBasi() {
       const w = S().wave; kuyruk = [];

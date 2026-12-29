@@ -16,7 +16,7 @@
 
   // ---------- durum ----------
   const fresh = () => ({
-    v: 1, t: 0, gold: 1000, gems: 300, wild: 0, plv: 1, pxp: 0, sel: 'savasci', tut: false,
+    v: 1, t: 0, gold: 1000, gems: 300, wild: 0, plv: 1, pxp: 0, sel: 'v2_akim', tut: false,
     chars: Object.fromEntries(CHARS.map(c => [c.id, { lv: c.hero ? 0 : 1, cards: 0 }])),
     inv: [], eq: {}, uid: 1, oz: OZEL.fresh(),
     stats: { kills: 0, games: 0, best: 0, endlessBest: 0, legendary: 0 },
@@ -37,7 +37,7 @@
     ST.agac = 1;
     ST.plv = Math.max(ST.plv, 30);
     ST.kabus.acik = D.KABUS.length - 1;
-    for (const { id } of CHARS) {
+    for (const { id } of D.V2.active()) {
       const ch = ST.chars[id];
       ch.lv = 20;
       if (AGAC.T[id]) ch.tree = AGAC.empty().map((_, i) => AGAC.SHAPE[i % 6].max);
@@ -101,7 +101,17 @@
       ST = best ? Object.assign(fresh(), best) : fresh();
       if (!ST.kabus.acik && Object.keys(ST.stats).some(k => k.startsWith('win_') && ST.stats[k])) ST.kabus.acik = 1;
       for (const c of CHARS) if (!ST.chars[c.id]) ST.chars[c.id] = { lv: c.hero ? 0 : 1, cards: 0 }; // yeni karakterler eski kayda
-      if (!(ST.chars[ST.sel]?.lv >= 1)) ST.sel = 'savasci';
+      if (!ST.v2Migrated) {
+        for (const h of D.V2.roster) {
+          const old=ST.chars[D.V2.legacy[h.key]];
+          if(old && !h.admin) {const dest=ST.chars[h.id];dest.lv=Math.max(dest.lv,old.lv||0);dest.cards=Math.max(dest.cards,old.cards||0);}
+        }
+        const mapped=D.V2.roster.find(h=>D.V2.legacy[h.key]===ST.sel);
+        if(mapped&&ST.chars[mapped.id].lv>=1)ST.sel=mapped.id;
+        ST.market={}; ST.v2Migrated=true;
+      }
+      if (!D.V2.active().some(c=>c.id===ST.sel) || !(ST.chars[ST.sel]?.lv>=1)) ST.sel='v2_akim';
+      if(!Hesap.gm)ST.chars.v2_tekyumruk={lv:0,cards:0};
       gmSetup();
       AM.check(); if (!ST.uid0) ST.uid0 = Math.random().toString(36).slice(2, 8);
     },
@@ -132,7 +142,7 @@
     let q = Math.random() * tot, i = 0; while (q > w[i]) q -= w[i++]; return others[i];
   }
   const bpF = t => t === 12 || t === 22 ? { star: 5 } : bpFree(t); // 12 ve 22: 5 yıldız kartı
-  const isOpen = id => ST.chars[id].lv >= 1;
+  const isOpen = id => D.V2.active().some(c=>c.id===id) && ST.chars[id]?.lv>=1;
   const starHero = () => D.HEROES[(ST.bp.s || 0) % D.HEROES.length]; // sezonun yıldız kahramanı
   function give(o, why) { // ödül ver ve özetini döndür
     const parts = [];
@@ -288,7 +298,7 @@
 
   // ---------- market ----------
   function newMarket(d, ref) {
-    const r = seeded(d + ':' + ref + ':' + ST.uid0), rc = () => CHARS[(r() * 3) | 0].id;
+    const r = seeded(d + ':' + ref + ':' + ST.uid0), rc = () => D.BASIC[(r() * D.BASIC.length) | 0];
     const keep = ST.market.d === d ? ST.market.o[0] : null;
     const o = [
       keep || (r() < .5 ? { k: 'gift', t: 'Günün hediyesi', g: 100, p: 0 } : { k: 'gift', t: 'Günün hediyesi', rc: 2, char: rc(), p: 0 }),
@@ -321,6 +331,7 @@
   const cards = new Map(); // bitmiş kart görselleri: ekran yeniden çizilince portre ve filtre baştan hesaplanmaz
   function figCv(cv, id, o = {}) {
     if (!cv) return; const c = cv.getContext('2d'), w = cv.width, h = cv.height; c.clearRect(0, 0, w, h);
+    if(D.V2.portrait(cv,id,o))return;
     if (o.card && !o.raw) {
       const key = [id, w, h, o.zoom, o.ay, o.shade, o.locked, o.gold].join(); let k = cards.get(key);
       if (!k) { k = document.createElement('canvas'); k.width = w; k.height = h; figCv(k, id, { ...o, raw: true }); if (cards.size > 80) cards.clear(); cards.set(key, k); }
@@ -440,11 +451,11 @@
     { id: 'ortak', n: 'Ortak', i: 'hero', open: false, sub: () => 'Yakında' },
   ];
   let biome='zindan';
-  try {if(localStorage.getItem('naraku.map')==='col')biome='col'} catch {}
+  try {biome=D.V2.map(localStorage.getItem('naraku.map'))} catch {}
   function selectMap(){
     $('ov').dataset.mode='map';
     $('ov').innerHTML=`<div class="modal"><h2>Harita seç</h2>
-      ${['zindan','col'].map(id=>`<button class="tile atlas" data-act="mapset" data-id="${id}" aria-pressed="${biome===id}"><canvas width="155" height="46" aria-hidden="true"></canvas><span>${id==='col'?'Güneş Çölü':'Zindan'}${biome===id?' · Seçili':''}</span></button>`).join('')}
+      ${Object.keys(D.V2.maps).map(id=>`<button class="tile atlas" data-act="mapset" data-id="${id}" aria-pressed="${biome===id}"><canvas width="155" height="46" aria-hidden="true"></canvas><span>${D.V2.maps[id].n}${biome===id?' · Seçili':''}</span></button>`).join('')}
       <button class="btn alt" data-act="closeov2" style="width:100%">Geri</button></div>`;
     $('ov').classList.remove('hide');
     for(const b of $('ov').querySelectorAll('.atlas')){
@@ -460,10 +471,10 @@
         <div class="glow"></div><span class="mes l">${GI.svg('mesale')}</span><span class="mes r">${GI.svg('mesale')}</span><div class="heroframe">${cvCard(c.id, 0, 1, .4)}${petBtn('epet')}</div>
         <button class="tile arr l" data-act="prev" aria-label="Önceki karakter">‹</button><button class="tile arr r" data-act="next" aria-label="Sonraki karakter">›</button></div>
       <div class="hname"><span class="lo" style="font-size:30px">${c.n.toLocaleUpperCase('tr-TR')}</span>
-        <span class="row" style="gap:6px;font-weight:900;font-size:14px;justify-content:center">${MENU8.img(IKON8.yildiz)}Güç ${fmt(power(c.id))} · Sv. ${L}${c.hero ? ` · <span style="color:${RAR[c.rar].c}">${RAR[c.rar].n}</span>` : ''}</span></div></div>
+        <span class="row" style="gap:6px;font-weight:900;font-size:14px;justify-content:center">${MENU8.img(IKON8.yildiz)}Güç ${fmt(power(c.id))} · Sv. ${L}${c.admin ? ' · GM' : c.hero ? ` · <span style="color:${RAR[c.rar].c}">${RAR[c.rar].n}</span>` : ''}</span></div></div>
       <div class="modes" role="group" aria-label="Oyun modu">${MODES.map(m => `<button class="tile mode ${m.id === mode ? 'on' : ''}" data-act="mode" data-id="${m.id}" aria-pressed="${m.id === mode}" title="${m.sub()}">${YG.img('mod_' + m.id)}<span><span class="lo">${m.n}</span></span></button>`).join('')}</div>
       <div class="mbilgi">${mode === 'kabus' && ST.kabus.acik ? `<div class="kbsec" role="group" aria-label="Kabus kademesi">${[1, 2, 3, 4, 5].map(k => `<button class="tile fb ${k === kbSel() ? 'on' : ''}" data-act="kabus" data-k="${k}" ${k > ST.kabus.acik ? 'disabled' : ''} aria-label="${D.KABUS[k].n}${k > ST.kabus.acik ? ', kilitli' : ''}" aria-pressed="${k === kbSel()}">${k}${ST.kabus.gecti.includes(k) ? ' ✓' : ''}</button>`).join('')}</div><p class="kbtxt">Kesintisiz · Rekor ${Game.clock(ST.kabus.records?.[kbSel()]||0)} · Can ×${String(D.KABUS[kbSel()].hp).replace('.', ',')}, hasarı ×${String(D.KABUS[kbSel()].dmg).replace('.', ',')}${ST.kabus.gecti.includes(kbSel()) ? '' : ` · İlk geçiş ${GEM}${D.KABUS[kbSel()].ilk}`}</p>` : `<p class="kbtxt">${mode === 'savas' ? (ST.stats.best ? MODES[0].sub() : '15 dalga, 5, 10 ve 15. dalgada boss') : MODES.find(m => m.id === mode).sub()}</p>`}</div>
-      <div class="launch"><button class="tile mapbtn" data-act="maps" aria-label="Harita seç"><span>Harita</span><b>${biome==='col'?'Çöl':'Zindan'}</b></button>
+      <div class="launch"><button class="tile mapbtn" data-act="maps" aria-label="Harita seç"><span>Harita</span><b>${D.V2.maps[biome].short}</b></button>
       <button class="tile playbtn" data-act="play" ${MODES.find(m => m.id === mode).open ? '' : 'disabled'}><span class="lo">${!MODES.find(m => m.id === mode).open ? (mode === 'kabus' ? 'KİLİTLİ' : 'YAKINDA') : ST.tut ? 'OYNA' : 'ÖĞRETİCİ'}</span></button></div>
       ${!ST.tut ? '<p class="sub" style="max-width:300px;text-align:center">İlk oyun öğreticidir. Bitince 4 parçalık başlangıç ekipmanı ve diğer sekmeler açılır.</p>' : ''}
       ${!Store.ok && window.claude?.use ? '<p class="sub" style="font-size:13px">Hesaba bağlanılamadı; ilerleme şimdilik bu cihazda.</p>' : ''}
@@ -523,7 +534,7 @@
       h += bonusBox('Haftalık bonus', `5 görevden ${w.got.length} tanesi bitti · her pazartesi yenilenir · 1 nadir ekipman`, w.got.length, 5, w.bonus, 'wbonus');
       h += WEEKLY.map(q => { const v = qProg(q, w.prog), got = w.got.includes(q.id); return qcard(q.t, v, q.n, got, v >= q.n, 'wq', q.id, tag('400 altın') + tag('20 elmas') + tag('+300 pass', 'p')); }).join('');
     } else if (qtab === 'kadim') {
-      h += `<p class="sub">Hiç yenilenmez, kademelidir.</p>` + ANCIENT.map(a => { const got = ST.anc[a.id] || 0, fin = got >= a.tiers.length, tgt = a.tiers[Math.min(got, a.tiers.length - 1)], v = fin ? tgt : Math.min(tgt, ancVal(a));
+      h += `<p class="sub">Hiç yenilenmez, kademelidir.</p>` + ANCIENT.filter(a=>!a.k.startsWith('win_')||D.V2.defs[a.k.slice(4)]||ancReady(a)>=0).map(a => { const got = ST.anc[a.id] || 0, fin = got >= a.tiers.length, tgt = a.tiers[Math.min(got, a.tiers.length - 1)], v = fin ? tgt : Math.min(tgt, ancVal(a));
         return qcard(a.t + (a.tiers.length > 1 ? ' (' + fmt(tgt) + ')' : ''), v, tgt, fin, ancReady(a) >= 0, 'aq', a.id, fin ? tag('Tamamlandı') : tag(a.e[got] + ' elmas') + (a.cards ? tag(Object.values(a.cards)[0] + ' kart') : '') + tag('kademe ' + (got + 1) + '/' + a.tiers.length, 'p')); }).join('');
     } else if (qtab === 'pass') {
       const tier = Math.min(30, Math.floor(b.pts / 500)), left = 30 - daysBetween(BP_SEASON0, dkey()) % 30;
@@ -548,12 +559,12 @@
   const canUp = id => { const c = charById(id), s = ST.chars[id]; return s.lv < 1 ? s.cards >= c.unlock : s.lv < 20 && s.cards >= LV_CARDS[s.lv] && ST.gold >= LV_GOLD[s.lv]; };
   let listScroll = 0;
   function viewChar() {
-    if (!ST.chars[charView]) charView = null;
+    if (!D.V2.active().some(c=>c.id===charView)) charView=null;
     if (csub === 'gear') return viewGear();
     if (csub === 'tree') return AM.view();
     if (csub === 'skills') return YS.view();
     const id = charView || ST.sel, c = charById(id), st = ST.chars[id], L = st.lv, locked = L < 1;
-    const list = CHARS.filter(x => cfilt === 'tum' || (cfilt === 'acik') === (ST.chars[x.id].lv >= 1));
+    const list = D.V2.active().filter(x => cfilt === 'tum' || (cfilt === 'acik') === (ST.chars[x.id].lv >= 1));
     const cardT = x => { const s = ST.chars[x.id], lk = s.lv < 1, [a, b2] = rcol(x), need = lk ? x.unlock : s.lv >= 20 ? 0 : LV_CARDS[s.lv], v = need ? Math.min(s.cards, need) : 1, full = need ? s.cards >= need : true;
       return `<button class="tile cc ${x.id === charView ? 'sel' : ''}" data-cv="${x.id}" aria-expanded="${x.id === charView}" style="--rb:${rcol(x)[0]}" aria-label="${x.n}">
         ${cvCard(x.id, 1)}<span class="tl" ${lk ? `style="color:${rcol(x)[0] === '#5d7a96' ? '#9fb3c4' : RAR[x.rar].c}"` : ''}>${lk ? RAR[x.rar].n : 'Sv. ' + s.lv}</span>
@@ -668,14 +679,15 @@
   function halfRun() {
     let r = null; try { r = JSON.parse(localStorage.getItem(runKey()) || 'null'); } catch { }
     if (!r) return false; const c = charById(r.d.charId);
-    if (Date.now() - r.t > 12 * 36e5 || !c || !(ST.chars[c.id].lv >= 1)) { dropRun(); return false; }
+    if (Date.now() - r.t > 12 * 36e5 || !c || !isOpen(c.id)) { if(c&&!D.V2.defs[c.id])try{localStorage.setItem(runKey()+':v1-archive',JSON.stringify(r));}catch{} dropRun(); return false; }
     ST.sel = c.id; play(r);
     $('ov').dataset.mode = 'pause'; $('ov').innerHTML = `<div class="modal"><h2>Savaş yarım kaldı</h2><p class="mute">${c.n} · ${r.kabus?'Kabus · '+Game.clock(r.d.elapsed??r.d.wave*30):(r.d.wave+1)+'. dalganın başından sürer.'} Yeteneklerin duruyor.</p><button class="btn" data-act="resume" style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
     $('ov').classList.remove('hide'); return true;
   }
   function play(run) {
+    if(!isOpen(ST.sel))return;
     $('menu').classList.add('hide'); $('stage').classList.remove('hide');
-    YG.hazirla([...SKILLS[ST.sel], ...SKILLS.ortak].map(s => s.id).concat(D.FUSIONS[ST.sel]?.id || [], 'iksir', 'altin50'));
+    YG.hazirla([...SKILLS[ST.sel], ...SKILLS.ortak].map(s => s.id).concat(D.FUSIONS[ST.sel]?.icon || [], 'iksir', 'altin50'));
     const L = ST.chars[ST.sel].lv;
     OU.start(run?.d); Game.start({ biome, devam: run?.d, tree: ST.chars[ST.sel].tree, charId: ST.sel, charLv: L, gold20: L >= 20, gear: gearBonus(ST.sel), oz: OZEL.worn(ST.oz, ST.sel), tutorial: !ST.tut, kabus: run ? run.kabus : mode === 'kabus' && ST.tut ? kbSel() : 0, pet: { id: ST.pets.sel, lv: PU.level(ST.pets.sel), gold: 100 - (ST.pets.tuk[0] === dkey() ? ST.pets.tuk[1] : 0) } });
   }
@@ -797,7 +809,7 @@
     if (a === 'mode') { mode = ds.id; return render(); }
     if (a === 'kabus') { ST.kabus.sec = +ds.k; Store.save(); return render(); }
     if (a === 'play') return MODES.find(m => m.id === mode).open && play();
-    if (a === 'prev' || a === 'next') { const open = CHARS.filter(c => isOpen(c.id)), i = open.findIndex(c => c.id === ST.sel); ST.sel = open[(i + (a === 'next' ? 1 : open.length - 1)) % open.length].id; Store.save(); return render(); }
+    if (a === 'prev' || a === 'next') { const open = D.V2.active().filter(c => isOpen(c.id)), i = open.findIndex(c => c.id === ST.sel); ST.sel = open[(i + (a === 'next' ? 1 : open.length - 1)) % open.length].id; Store.save(); return render(); }
     if (a === 'closechar') { charView = null; return render(); }
     if (a === 'filt') { charView = null; cfilt = ds.f; $('view').scrollTop = 0; return render(); }
     if (a === 'gear') { csub = 'gear'; $('view').scrollTop = 0; return render(); }
@@ -809,7 +821,7 @@
     if (a === 'info') return infoModal(charView || ST.sel);
     if(a==='maps')return selectMap();
     if(a==='mapset'){
-      biome=ds.id==='col'?'col':'zindan';
+      biome=D.V2.map(ds.id);
       try{localStorage.setItem('naraku.map',biome)}catch{}
       $('ov').dataset.mode='';$('ov').classList.add('hide');render();return;
     }
@@ -821,7 +833,7 @@
     if (a === 'settings') { gelen = null; return settingsModal(); }
     if (Hesap.gm && ['kkopya', 'kyukle', 'kbak', 'kyaz'].includes(a)) return;
     if (a === 'kkopya') return kayitKopya(); if (a === 'kyukle') return kayitYukle(); if (a === 'kbak') return kayitBak(); if (a === 'kyaz') return kayitYaz();
-    if (a === 'unlock') { const id = ds.id, st = ST.chars[id], c = charById(id); if (st.lv >= 1 || st.cards < c.unlock) return; st.cards -= c.unlock; st.lv = 1; Store.save(); toast(c.n + ' açıldı! Ana ekranda seçebilirsin.'); return render(); }
+    if (a === 'unlock') { const id = ds.id, st = ST.chars[id], c = charById(id); if(!D.V2.active().some(c=>c.id===id))return; if (st.lv >= 1 || st.cards < c.unlock) return; st.cards -= c.unlock; st.lv = 1; Store.save(); toast(c.n + ' açıldı! Ana ekranda seçebilirsin.'); return render(); }
     if (a === 'closeov') { $('ov').classList.add('hide'); if (!loginPopup() && !AM.intro()) render(); return; }
     if (a === 'login') { const i = ST.login.n % 7; const r = LOGIN[i]; const got = give({ ...r, gear: r.rare ? 1 : undefined }); ST.login.n++; ST.login.last = dkey(); Store.save(); $('ov').classList.add('hide'); toast('Giriş ödülü: ' + got); render(); AM.intro(); return; }
     if(a==='gmroute'){

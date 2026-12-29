@@ -77,8 +77,9 @@ window.Game = (() => {
   // ---------- başlat ----------
   function start(o) {
     const ch = CHARS.find(x => x.id === o.charId);
-    const biome=(o.devam ? o.devam.biome : o.biome)==='col'?'col':'zindan';
-    const skMap = {}; for (const k in SKILLS) for (const s of SKILLS[k]) skMap[s.id] = { ...s, ...(s.id === 'donen' && D.DONEN[ch.id].n ? { n: D.DONEN[ch.id].n } : {}), pool: k === 'ortak' ? 'ortak' : 'kit' };
+    if (!ch || (ch.admin && !(typeof Hesap!=='undefined'&&Hesap.gm))) return false;
+    const biome=D.V2.map(o.devam ? o.devam.biome : o.biome);
+    const skMap = {}; for (const k of [ch.id,'ortak']) for (const s of SKILLS[k]) skMap[s.id] = { ...s, ...(s.id === 'donen' && D.DONEN[ch.id].n ? { n: D.DONEN[ch.id].n } : {}), pool: k === 'ortak' ? 'ortak' : 'kit' };
     S = {
       ch, tree: AGAC.sum(ch.id, o.tree), kabus: o.kabus || 0, kb: D.KABUS[o.kabus || 0], charLv: o.charLv, gear: o.gear, gold20: o.gold20, skMap, kit: SKILLS[ch.id], t: 0, over: false, paused: false,
       biome, zemin: window.ZEMIN8 && ZEMIN8((Math.random() * 1e6) | 0,biome), farXp: 0,
@@ -111,7 +112,7 @@ window.Game = (() => {
   const KEEP = ['kills', 'picks', 'wavesDone', 'bossesKilled', 'bonusGold', 'petGold', 'endless', 'endlessWaves', 'farXp', 'scroll'], KEEPP = ['lv', 'xp', 'need', 'sk', 'hpBuff', 'bonus4', 'lastStand', 'kills100', 'diriUsed', 'balikUsed'];
   function dump() {
     const s = S; if (!s || s.over || !s.wave || s.tutorial) return null;
-    const d = { biome:s.biome, elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
+    const d = { version:2, biome:s.biome, elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
     for (const k of KEEP) d.s[k] = s[k]; for (const k of KEEPP) d.p[k] = s.p[k]; return d;
   }
   function resume(d) {
@@ -153,19 +154,19 @@ window.Game = (() => {
   }
   const farAway = () => Math.hypot(WW, WH) * .55 + 170; // bundan uzakta kalan canavar öne taşınır
   function spawnEnemy(type, at) {
-    const s = S, E = ENEMIES[type], w = Math.max(1, s.wave);
+    const s = S; type=D.V2.enemy(s.biome,type); const E=ENEMIES[type], w=Math.max(1,s.wave);
     const o = at ? { x: at.x + rnd(-40, 40), y: at.y + rnd(-40, 40) } : ringPos(), x = o.x, y = o.y;
     const hp = E.hp * hpMul(w);
     s.en.push({ type, x, y, vx: 0, vy: 0, hp, max: hp, dmg: E.dmg * (s.kb ? s.kb.dmg : 1) * (1 + .05 * (w - 1) + .04 * Math.max(0, Math.min(w, 15) - 5)) * s.ol.canavarHasar(), spd: s.ol.canavarHiz() * E.spd * (s.kb ? s.kb.spd : 1) * rnd(.9, 1.1) * (1 + Math.min(.25, .015 * w)), r: E.r, xp: E.xp, fly: E.fly, ranged: E.ranged, seed: Math.random() * 9, hitCd: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, shootT: rnd(1, 2.5), orbCd: 0 }); return s.en[s.en.length - 1];
   }
   function spawnBoss(rank=S.wave) {
-    const s = S, key = ((rank - 1) % 15) + 1, B = BOSSES[key] || BOSSES[5];
+    const s = S, key = ((rank - 1) % 15) + 1, B = D.V2.boss(s.biome,rank,BOSSES[key] || BOSSES[5]);
     const m = (1 + .0375 * Math.max(0, Math.min(s.wave, 15) - 5)) * (s.wave > 15 ? 1 + (s.wave - 15) / 5 * .9 : 1) * (s.kb ? s.kb.hp : 1);
-    s.boss = { rank, bid: B.id, n: B.n, x: s.p.x, y: s.p.y - Math.max(300, WH * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
+    s.boss = { rank, bid: B.id, n: B.n, skin:B.skin, x: s.p.x, y: s.p.y - Math.max(300, WH * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
     s.banner = { t: 2.4, txt: B.n + '!' };
   }
   function spawnTick(dt) {
-    const s = S, w = s.wave; if (s.en.length >= (s.kb?120:151)) return;
+    const s = S, w = s.wave; if (s.en.length >= (s.kb?120:140)) return;
     s.spawnT -= dt; if (s.spawnT > 0) return;
     const bossW = !!s.boss && !(s.kb && s.kb.rush);
     const rate = s.kb ? Math.max(.22,.65/(1+.14*w)) : (bossW ? 2.4 : 1.15) / (1 + .14 * w) * (s.tutorial ? 1.3 : 1);
@@ -422,12 +423,12 @@ window.Game = (() => {
       if (s.hx && s.hx.yonet && s.hx.yonet(e, dt, d)) continue; // rüya, kayma, çekilme (heroes3.js)
       if (e.elite && s.ol.elitTik(e, dt, d)) continue;
       if (e.fear > 0) { dx = -dx; dy = -dy; }
-      let sp = e.spd * (e.type === 'yarasa' ? HIS.YARASA : HIS.CANAVAR) * (e.slow > 0 ? 1 - (e.slowK || .3) : 1) * (s.pet ? s.pet.speed(e) : 1) * (d > 300 ? 2 : 1); // görüş geniş: uzaktan koşarak gelir
+      let sp = e.spd * ((ENEMIES[e.type]?.base||e.type) === 'yarasa' ? HIS.YARASA : HIS.CANAVAR) * (e.slow > 0 ? 1 - (e.slowK || .3) : 1) * (s.pet ? s.pet.speed(e) : 1) * (d > 300 ? 2 : 1); // görüş geniş: uzaktan koşarak gelir
       if (e.ranged && d < 150 && e.fear <= 0) { sp = 0; e.shootT -= dt; if (e.shootT <= 0) { e.shootT = 2.2; s.eproj.push({ x: e.x, y: e.y - 20, vx: dx * 170, vy: dy * 170, d: e.dmg, life: 2.5, r: 5 }); } }
       e.vx = dx * sp; e.vy = dy * sp;
       // ayrışma
       const gx = Math.floor(e.x / cell), gy = Math.floor(e.y / cell); let sx = 0, sy = 0;
-      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) { const a = grid.get((gx + ix) * 100003 + gy + iy); if (!a) continue; for (const o of a) { if (o === e) continue; const ox = e.x - o.x, oy = e.y - o.y, rr = e.r + o.r; const q = ox * ox + oy * oy; if (q < rr * rr && q > .01) { const l = Math.sqrt(q); sx += ox / l * (rr - l); sy += oy / l * (rr - l); } } }
+      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) { const a = grid.get((gx + ix) * 100003 + gy + iy); if (!a) continue; for (const o of a) { if (o === e || o.hp<=0) continue; const ox = e.x - o.x, oy = e.y - o.y, rr = e.r + o.r; const q = ox * ox + oy * oy; if (q < rr * rr && q > .01) { const l = Math.sqrt(q); sx += ox / l * (rr - l); sy += oy / l * (rr - l); } } }
       e.x += e.vx * dt + sx * .5; e.y += e.vy * dt + sy * .5;
       if (d < e.r + 14 && e.hitCd <= 0 && !(p.invis > 0)) { e.hitCd = .7; hitPlayer(e.dmg, e); }
     }
@@ -500,6 +501,22 @@ window.Game = (() => {
     } else if (b.state === 'tele') { b.st -= dt; if (b.st <= 0) { b.state = 'charge'; b.st = .9; } }
     else { b.vx = dx * sp; b.vy = dy * sp; b.x += b.vx * dt; b.y += b.vy * dt; }
     if (d < b.r + 16 && b.hitCd <= 0 && !(p.invis > 0)) { b.hitCd = .8; b.atk = 1; hitPlayer(b.dmg, b); }
+    // Haritaya özgü ek saldırı: önceden görünen alanlar, saldırı önce okunabilir.
+    b.biomeT=(b.biomeT??7)-dt;
+    if(b.biomeT<=0&&b.state==='walk'){
+      const spec={zindan:[7,45,'180,150,240'],col:[6,46,'255,198,94'],buzul:[8,70,'120,214,255'],volkan:[5.5,52,'255,112,68'],orman:[7,60,'160,216,115']}[s.biome];
+      const [cool,r,col]=spec; b.biomeT=cool;
+      const a=Math.atan2(dy,dx), spots=s.biome==='col'?[[p.x,p.y],[p.x+Math.cos(a)*70,p.y+Math.sin(a)*70]]:
+        s.biome==='volkan'?[[p.x-65,p.y],[p.x+65,p.y],[p.x,p.y+65]]:
+        s.biome==='orman'?[[p.x,p.y-55],[p.x,p.y+55]]:
+        s.biome==='buzul'?[[p.x,p.y]]:[[b.x,b.y],[p.x,p.y]];
+      for(const [x,y] of spots){const t=s.biome==='buzul'?1.25:1;
+        s.zones.push({k:'tele',shape:'circle',x,y,r,t,d:t,fn:()=>{
+          if(S.boss!==b)return;S.fx.push({k:'boom',x,y,r,t:0,d:.4,col});
+          if((S.p.x-x)**2+(S.p.y-y)**2<r*r)hitPlayer(b.dmg*.85,b);
+        }});
+      }
+    }
     if (b.bid === 'sovalye') {
       if (b.t1 <= 0 && b.state === 'walk') { b.t1 = 4.2; b.state = 'tele'; b.st = .7; b.ca = { x: dx, y: dy }; s.zones.push({ k: 'tele', shape: 'line', x: b.x, y: b.y, a: Math.atan2(dy, dx), len: 340, w: 46, t: .7, d: .7, fn: () => { } }); }
     } else if (b.bid === 'goblinSef') {
@@ -576,7 +593,7 @@ window.Game = (() => {
     // yer etkileri
     const E8 = EFEKT8.ac(c); s.his.ground(E8); for (const z of s.zones) EFEKT8.TEMEL.has(z.k) && EFEKT8.yer(E8, z, t);
     if (s.pet) s.pet.ground(E8);
-    if (s.hx) s.hx.drawGround(E8); if (s.fuse && !s.fuse.f.icon) s.fuse.draw(E8); EFEKT8.etler(E8, s.meat, t); EFEKT8.taslar(E8, s.gems, t); EFEKT8.kapat(c);
+    if (s.hx) s.hx.drawGround(E8); if (s.fuse && !s.fuse.f.icon) s.fuse.draw(E8); EFEKT8.etler(E8, s.meat, t); EFEKT8.taslar(E8, s.gems, t); EFEKT8.kapat(c); D.V2.drawFx(c,s,true);
     // et
         // taşlar
     s.his.bodies(c, (q, k) => FG8.olen(c, q.e, q.x, q.y - Math.sin(k * Math.PI) * 16, k));
@@ -585,7 +602,7 @@ window.Game = (() => {
     const margin = 64 * up;
     const ents = s.en.filter(e => e.x >= camX - margin && e.x <= camX + WW + margin &&
       e.y >= camY - margin && e.y <= camY + WH + margin);
-    if (s.boss) ents.push(s.boss); if (s.ol.tuccar) ents.push(s.ol.tuccar); ents.push(...s.hr.gorunen(camX, camY, WW, WH)); ents.push(p); if (s.pet) ents.push(s.pet); ents.push(...s.zemin.props(camX, camY, WW, WH, t));
+    if (s.boss && s.boss.x>=camX-180&&s.boss.x<=camX+WW+180&&s.boss.y>=camY-180&&s.boss.y<=camY+WH+180) ents.push(s.boss); if (s.ol.tuccar) ents.push(s.ol.tuccar); ents.push(...s.hr.gorunen(camX, camY, WW, WH)); ents.push(p); if (s.pet) ents.push(s.pet); ents.push(...s.zemin.props(camX, camY, WW, WH, t));
     ents.sort((a, b) => a.y - b.y);
     for (const e of ents) {
       if (e.gezgin) { TUCCAR8.ciz(c, e, t); continue; }
@@ -603,13 +620,13 @@ window.Game = (() => {
     }
     EFEKT8.ac(c); if (p.spin > 0) EFEKT8.kasirga(E8, p, t); s.his.top(E8); if (s.hx) s.hx.drawTop(E8); if (s.pet) s.pet.top(E8);
     for (const b of s.proj) s.hx ? s.hx.drawProj(E8, b) : EFEKT8.mermi(E8, b, t); for (const b of s.eproj) EFEKT8.mermiD(E8, b, t);
-    for (const f of s.fx) EFEKT8.fx(E8, f); EFEKT8.kapat(c);
+    for (const f of s.fx) EFEKT8.fx(E8, f); EFEKT8.kapat(c); D.V2.drawFx(c,s,false);
     // hasar sayıları: piksel yazı, büyümez, yalnız yükselir
     { const m = c.getTransform(); P8.duz(c, () => { for (const n of s.nums) { if (n.t < .12 && ((n.t * 40) | 0) % 2) continue; const y = n.y - 30 * (1 - (1 - n.t / .7) ** 3); GOSTERGE8.yaz(c, typeof n.v === 'number' ? Math.round(n.v) : n.v, Math.round(m.a * n.x + m.e), Math.round(m.d * y + m.f), n.c ? P8.renk(n.c) : n.hurt ? 'e' : n.crit ? 'y' : 'w', { al: 'c', b: n.crit }); } }); }
     c.globalAlpha = 1;
     c.restore();
     // kenar karartma
-    if(s.biome!=='col') EFEKT8.kenar(c);
+    // V2: no obscuring vignette on any map.
     haritaOk(camX, camY); offscreen(camX, camY);
     hud();
     if (joy.on) EFEKT8.kol(c, joy.ox, joy.oy, joy.dx, joy.dy);
@@ -665,7 +682,7 @@ window.Game = (() => {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (!S) return;
-    const dt = Math.max(0, Math.min(1 / 30, (now - last) / 1000)); last = now;
+    const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now;
     if(!S.paused&&!S.over&&showFPS&&!document.hidden){
       if(!fpsStart){fpsStart=now;frames=0}
       else frames++;
@@ -674,7 +691,7 @@ window.Game = (() => {
         fpsStart=now;frames=0;
       }
     }else fpsStart=0;
-    if (!S.paused && !S.over) update(S.his.slow(dt));
+    if (!S.paused && !S.over) { const n=Math.max(1,Math.ceil(dt/(1/30))); for(let i=0;i<n&&S&&!S.paused&&!S.over;i++)update(S.his.slow(dt/n)); }
     if (!S) return;
     if (S.paused || S.over) {
       if (frozenFrame === S) return;

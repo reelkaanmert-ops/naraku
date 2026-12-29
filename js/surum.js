@@ -1,6 +1,10 @@
-window.SURUM = '1.3.0';
+window.SURUM = '2.0.0';
 window.YAMA = `<div style="text-align:left">
-<h3>29 Aralık 2026 · Güneş Çölü</h3>
+<h3>2.0.0 · 29 Aralık 2026 · Yeni Çağ</h3>
+<p>29 normal karakter ve GM laboratuvarında Tek Yumruk. Yeni piksel tasarımlar, otomatik imza ultileri, 7 yükseltme kartı ve üç gelişim yolu.</p>
+<p>Karanlık Zindan, Güneş Çölü, Buzul Uçurumu, Kül Volkanı, Lanetli Orman. Her haritada beş düşman türü, üç elit çeşidi ve üç boss kimliği. Mat, desenleri azaltılmış zemin; savaş efektleri artık sınırlandırılıyor.</p>
+<p>Eski kadro arşivde kalır. Benzer karakterlerin seviye ve kartları yeni karşılığına taşınır. Eski yarım savaşlar arşivlenip yeni savaş başlatılabilir. GM girişi yerel test modudur, güvenli sunucu yetkisi değildir.</p>
+<h3>1.3.0 · 29 Aralık 2026 · Güneş Çölü</h3>
 <p>Oyna yanındaki Harita düğmesiyle Zindan veya Güneş Çölü’nü seç. İki harita da Savaş ve Kabus’ta kullanılabilir. Seçimin bu cihazda saklanır.</p>
 <p>20 saniye yerde kalan EXP taşları kaybolur. Puanları yeni taşlara aktarılır veya harita mıknatısıyla toplanır.</p>
 <h3>1.2.0 · 29 Aralık 2026 · Kesintisiz Kabus</h3>

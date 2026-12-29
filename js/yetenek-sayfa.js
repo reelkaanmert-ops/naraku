@@ -34,7 +34,7 @@ window.YETENEKSAYFA = M => {
   }
   function act(a, ds) {
     if (a === 'ysec') sec = sec === ds.i ? null : ds.i;
-    else { const L = D.CHARS.map(c => c.id), n = L.length; show(L[(L.indexOf(id) + (a === 'ysonraki' ? 1 : n - 1)) % n]); }
+    else { const L = D.V2.active().map(c => c.id), n = L.length; show(L[(L.indexOf(id) + (a === 'ysonraki' ? 1 : n - 1)) % n]); }
     M.render();
   }
   return { show, view, act, close, cur: () => id };

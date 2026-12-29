@@ -25,3 +25,17 @@ Misafir girişi eski tarayıcı kaydını kullanır. E-posta ile giriş yapan he
 - Supabase Auth üzerinde e-posta ve şifre girişini açın. Geliştirme sırasında doğrudan giriş için Sign In / Providers altında Confirm email kapalı kalır. E-posta sahipliği doğrulanmaz. Site URL ve izin verilen yönlendirme adreslerine `https://reelkaanmert-ops.github.io/naraku/` ekleyin.
 - İleride adres doğrulamasını etkinleştirmeden önce proje dışındaki adreslere gönderim için özel SMTP yapılandırın.
 - `js/hesap-ayar.js` dosyasında yalnızca proje URL'sini ve yayımlanabilir `sb_publishable_` anahtarını kullanın. Ayar yoksa sadece misafir girişi sunulur.
+
+## Naraku v2.0 — Yeni Çağ
+
+- 29 normal kahraman + yerel GM laboratuvarına özel Tek Yumruk. 7 karakter kartı (her biri 5 seviye), otomatik imza ulti, üç birleşim ve 18 düğümlü ağaç.
+- Beş harita: Karanlık Zindan, Güneş Çölü, Buzul Uçurumu, Kül Volkanı, Lanetli Orman. Harita başına 5 düşman, 3 elit varyasyonu, 3 boss kimliği ve haritaya özel telegraphed alan saldırıları. Bossların ana AI'sı üç mevcut arketipten gelir.
+- Savaş, kesintisiz Kabus, mevcut sonsuz savaş, olaylar, petler ve eşya sistemi korunur. Ortak modu önceki sürümde olduğu gibi geliştirme aşamasındadır.
+- Eski kayıtlar silinmez; benzer eski karakterlerin seviye/kartları yeni kimliklerine bir defa aktarılır. Eski karakterler aktif kadrodan çıkar; eski yarım savaş yeni kadroyla uyumlu değilse yerelde arşivlenir.
+- Piksel figür ve zemin önbellekleri, tek desen dolgusu, görünürlük dışı boss çizimini atlama ve sınırlı efekt/çağrı listeleri. FPS ayarı korunur.
+- GM modu istemci taraflı test modudur; sunucu yetkilendirmesi değildir. Gerçek çevrimiçi yönetici erişimi için sunucuda rol doğrulaması gerekir.
+- Yeni tasarımlar özgün ve tema odaklıdır. Yetenekler ortak savaş arketiplerini paylaşır; bütün kart/ulti dengesi uzun maçlarda ayrıca ayarlanmalıdır.
+
+### Test
+
+Bir terminalde `python -m http.server 8765` çalıştırın. Playwright ve Chromium kuruluysa başka terminalde `python tests/smoke_v2.py` çalıştırın (`CHROMIUM_PATH` isteğe bağlı). Test, yalnızca test tarayıcısında savaş fonksiyonlarını açar; dağıtılan oyunda bu test kancaları yoktur. 30 × 5 × 2 kısa karşılaşma, kartlar, GM görünürlüğü ve birleşim akışı doğrulanır. Cihaz FPS'si, 15 dalganın tamamı ve gerçek e-posta hesabı eşitlemesi ayrıca test edilmelidir.

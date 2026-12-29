@@ -56,7 +56,7 @@ window.SECIM8 = (() => {
   }).observe(ov,{childList:true});
   function impact(button,hero) {
     const rect=button.getBoundingClientRect(), base=ov.getBoundingClientRect();
-    const scale=200/base.width, id=hero.id, hue=hero.lc||gold;
+    const scale=200/base.width, id=hero.id.startsWith('v2_')?({chain:'akim',beam:'kuyruklu',bounce:'bastion',web:'zincir',clone:'golge',pull:'kutle',swarm:hero.key==='kovan'?'kovan':'tomar',lash:'boz',mark:'muhur',fire:'nefes',summon:'mezarci',split:'cark',poison:'adak',root:'tasgoz',god:'sekizkol',chaos:'buyucu',dash:'akim',combo:'sekizkol',twins:'suret',blackfire:'nefes',ice:'kiragi',emotion:'falci',crescent:'savasci',mist:'gelgit',sound:'yanki',cosmic:'kutle',metal:'cark'}[hero.style]||'buyucu'):hero.id, hue=hero.lc||gold;
     const x=(rect.left+rect.width*(button.matches('.pick') ? .23 : .72)-base.left)*scale;
     const y=(rect.top+rect.height*.55-base.top)*scale;
     paint(380,({c,line,box,star},t)=>{
