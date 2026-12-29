@@ -1,0 +1,41 @@
+"""Akım-specific mechanic and rendering regression, run against local HTTP server."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
+    page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
+    code=Path('js/game.js').read_text().replace('return { gmRoute, clock,','return { spawnEnemy,render,grant,hitPlayer,gmRoute, clock,')
+    page.route('**/js/game.js?*',lambda r:r.fulfill(body=code,content_type='application/javascript'))
+    page.goto(os.getenv('NARAKU_TEST_URL','http://127.0.0.1:8765/'))
+    page.click('#gm-sec');page.fill('#gm-kod','0000');page.click('#gm-form button')
+    page.wait_for_selector('[data-act=play]'); page.click('[data-act=play]');page.wait_for_timeout(250)
+    result=page.evaluate("""() => {
+      const gear=Game.state.gear,id='v2_akim',rows=[];
+      const assert=(x,m)=>{if(!x)throw Error(m);};
+      for(const biome of Object.keys(D.V2.maps))for(const kabus of [0,1])for(const route of ['base','y1','y2','y3']){
+        Game.stop();Game.start({charId:id,charLv:20,gear,biome,kabus,olayKapali:true});
+        const s=Game.state,p=s.p,st=s.hx.st; assert(st.charge===30,'initial charge');s.paused=true;s.wave=1;s.betweenT=0;s.waveLen=200;s.spawnT=999;p.sk={};
+        if(route!=='base')Game.gmRoute(id+'_'+route);
+        for(let i=0;i<12;i++){const a=i*Math.PI/6,e=Game.spawnEnemy('iskelet',{x:p.x+Math.cos(a)*105,y:p.y+Math.sin(a)*105});e.hp=e.max=100000;e.spd=0;}
+        st.charge=100;p.atkT=100;s.paused=false;Game._step(1/30);
+        const expect={base:'base',y1:'chain',y2:'storm',y3:'energy'}[route];
+        assert(st.casts===1&&st.kind===expect,'wrong ult '+route);
+        assert(st.charge<100,'charge reset');assert(st.ult>3,'cooldown');
+        if(route==='y1')assert(st.fx.filter(f=>f.k==='super').length>=8,'chain count');
+        if(route==='y2')assert(st.pending.length===5,'storm strikes');
+        if(route==='y3')assert(st.form>3.9&&s.hx.speedMul()===1.3,'energy form');
+        Game.grant(id+'_d',5);st.ult=0;st.charge=100;Game._step(1/30);assert(st.shield===1,'shield');let hp=p.hp;p.inv=0;Game.hitPlayer(10);assert(p.hp===hp&&st.shield===0,'shield absorb');
+        st.charge=64;const d=Game.dump();assert(d.heroState.charge===64,'save');
+        Game.render();
+        Game.stop();Game.start({charId:id,charLv:20,gear,biome,kabus,devam:d,olayKapali:true});assert(Game.state.hx.st.charge===64,'restore');
+        rows.push([biome,kabus,route]); 
+      }
+      Game.stop();return {runs:rows.length,skills:D.SKILLS[id].length,paths:YOLLAR.paths[id].map(q=>q.n)};
+    }""")
+    print(result,errors,flush=True);assert result['runs']==40 and result['skills']==12 and not errors
+    # Draw the original portrait and inspect it in the browser.
+    page.evaluate("""()=>{const a=document.createElement('canvas');a.width=384;a.height=448;D.V2.portrait(a,'v2_akim');a.id='art-preview';a.style='position:fixed;inset:0;z-index:9999;width:384px;height:448px';document.body.append(a);}""")
+    if os.getenv('AKIM_SCREENSHOT'):page.locator('#art-preview').screenshot(path=os.environ['AKIM_SCREENSHOT'])
+    browser.close()

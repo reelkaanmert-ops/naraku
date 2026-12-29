@@ -1,5 +1,7 @@
-window.SURUM = '2.0.0';
+window.SURUM = '2.1.0';
 window.YAMA = `<div style="text-align:left">
+<h3>2.1.0 · 29 Aralık 2026 · Akım</h3>
+<p>Akım baştan tasarlandı: isabet ve hareketle dolan yük göstergesi, 12 yetenek, üç farklı deşarj. Zincir Reaksiyonu çoklu sıçrama; Yıldırım Hükümdarı alan kontrolü; Saf Enerji hareket ve temas hasarı. Yeni özgün portre, sprite, yetenek ikonları ve yıldırım efektleri. Eski Akım kartları yeni karşılıklarıyla devam eder.</p>
 <h3>2.0.0 · 29 Aralık 2026 · Yeni Çağ</h3>
 <p>29 normal karakter ve GM laboratuvarında Tek Yumruk. Yeni piksel tasarımlar, otomatik imza ultileri, 7 yükseltme kartı ve üç gelişim yolu.</p>
 <p>Karanlık Zindan, Güneş Çölü, Buzul Uçurumu, Kül Volkanı, Lanetli Orman. Her haritada beş düşman türü, üç elit çeşidi ve üç boss kimliği. Mat, desenleri azaltılmış zemin; savaş efektleri artık sınırlandırılıyor.</p>

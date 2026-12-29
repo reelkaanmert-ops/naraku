@@ -112,13 +112,13 @@ window.Game = (() => {
   const KEEP = ['kills', 'picks', 'wavesDone', 'bossesKilled', 'bonusGold', 'petGold', 'endless', 'endlessWaves', 'farXp', 'scroll'], KEEPP = ['lv', 'xp', 'need', 'sk', 'hpBuff', 'bonus4', 'lastStand', 'kills100', 'diriUsed', 'balikUsed'];
   function dump() {
     const s = S; if (!s || s.over || !s.wave || s.tutorial) return null;
-    const d = { version:2, biome:s.biome, elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
+    const d = { version:2, heroState:s.hx?.save?.(), biome:s.biome, elapsed:s.kb?s.t:undefined, nextBoss:s.nextBoss, route:s.route, charId: s.ch.id, wave: s.betweenT > 0 ? s.wave : s.wave - 1, hp: s.p.hp / s.p.maxhp, fuse: !!(s.fuse && s.fuse.on), pend: s.pendingLv + (s.offering ? 1 : 0), ol: s.ol.yedek(), hr: s.hr.yedek(), yer: [s.p.x, s.p.y], petSaved: !!(s.pet && s.pet.q.saved), s: {}, p: {} };
     for (const k of KEEP) d.s[k] = s[k]; for (const k of KEEPP) d.p[k] = s.p[k]; return d;
   }
   function resume(d) {
     const s = S; for (const k of KEEP) if (d.s[k] != null) s[k] = d.s[k]; for (const k of KEEPP) if (d.p[k] != null) s.p[k] = d.p[k];
     s.wave = d.wave; s.pendingLv = d.pend || 0; s.ol.geri(d.ol); s.hr.geri(d.hr); if (d.yer) { [s.p.x, s.p.y] = d.yer; if (s.pet) { s.pet.q.x = s.p.x - 44; s.pet.q.y = s.p.y + 10; } } if (s.fuse) s.fuse.on = d.fuse; if (s.pet) s.pet.q.saved = d.petSaved;
-    recalc(); s.p.hp = Math.max(1, s.p.maxhp * d.hp); s.p.inv = 2; s.paused = true;
+    s.hx?.load?.(d.heroState); recalc(); s.p.hp = Math.max(1, s.p.maxhp * d.hp); s.p.inv = 2; s.paused = true;
   }
   function stop() { cancelAnimationFrame(raf); S = frozenFrame = null; }
   function setPaused(v) { if (S) { S.paused = v; if (!v) last = performance.now(); } }
@@ -199,7 +199,7 @@ window.Game = (() => {
     if (s.pet) d *= s.pet.mul(e);
     if (s.oz) d *= s.oz.mul(e, o);
     let crit = false;
-    if (o.canCrit && ((s.tree.key.kesinKrit && (p.hitN = (p.hitN || 0) + 1) % 8 === 0) || Math.random() < p.crit)) { crit = true; d *= (mastered('kartal') ? 3 : 2) + T.kritH; }
+    if (o.canCrit && ((s.tree.key.kesinKrit && (p.hitN = (p.hitN || 0) + 1) % 8 === 0) || Math.random() < p.crit+(o.critBonus||0))) { crit = true; o.onCrit?.(); d *= (mastered('kartal') ? 3 : 2) + T.kritH; }
     if (e.elite) { d = s.ol.elitHasar(e, d); if (o.kb) o = { ...o, kb: o.kb * .4 }; }
     const va = Math.atan2(e.y - (o.from ? o.from.y : p.y), e.x - (o.from ? o.from.x : p.x)); if (!o.dot) s.his.hit(e, d, crit, va); e.va = va;
     e.hp -= d; e.flash = .08; if (s.oz && !o.oz) s.oz.hit(e, d);
@@ -397,7 +397,7 @@ window.Game = (() => {
     if (joy.on) { mx = joy.dx; my = joy.dy; }
     let ml = Math.hypot(mx, my); if (ml > .1) { const k = Math.min(1, ml / .4) / ml; mx *= k; my *= k; } // kolu az itmek yeter
     let spd = p.spd * HIS.HIZ * (p.boost > 0 ? 1.4 : 1);
-    if (!mastered('cevik') && nearest(p.x, p.y, 26)) spd *= .85;
+    if (!mastered('cevik') && !s.hx?.ignoreCrowd?.() && nearest(p.x, p.y, 26)) spd *= .85;
     if (s.hx) spd *= s.hx.speedMul();
     if (p.dash && p.dash.t > 0) { p.dash.t -= dt; p.x += Math.cos(p.dash.a) * 480 * dt; p.y += Math.sin(p.dash.a) * 480 * dt; }
     else { p.x += mx * spd * dt; p.y += my * spd * dt; }

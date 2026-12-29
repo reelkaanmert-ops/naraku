@@ -23,6 +23,7 @@ window.YETENEKSAYFA = M => {
     const kutu = (s, cls = '') => `<button class="yk ${cls} ${s.id === sec ? 'on' : ''}" data-act="ysec" data-i="${s.id}" aria-pressed="${s.id === sec}">${YG.img(s.icon||s.id)}<span>${s.n}</span></button>`;
     return `<div class="chead"><button class="tile fb" data-act="back" aria-label="Geri" style="font-size:20px;padding:0 14px">‹</button><span class="lo bas8" style="flex:1">YETENEKLER</span></div>
       <div class="ykar"><button class="tile fb" data-act="yonceki" aria-label="Önceki karakter">‹</button><div class="tile ptile" style="--rb:${M.col(id)}">${M.portrait(id)}</div><div class="ykn"><b class="lo">${c.n.toLocaleUpperCase('tr-TR')}</b><span class="sub">${kilit ? `Kilitli · kart ${M.fmt(Math.min(st.cards, c.unlock))}/${c.unlock}` : 'Sv. ' + st.lv}</span></div><button class="tile fb" data-act="ysonraki" aria-label="Sonraki karakter">›</button></div>
+      ${id==='v2_akim'?'<p class="sub yac"><b>Kapasitör:</b> İsabet ve hareket ile yük biriktir. 100 yükte otomatik deşarj; en az 4 sn arayla. Birleşim seçimin deşarjı değiştirir.</p>':''}
       <h3 class="lo yb">Kendi yetenekleri</h3><p class="sub yac">${kilit ? 'Karakteri açınca savaşta' : 'Savaşta'} level atladıkça kart olarak çıkar.</p>
       <div class="yiz">${kit(id).map(s => kutu(s)).join('')}${F ? (YOLLAR.paths[id]||[F]).map(f=>kutu(f,'bir')).join('') : ''}</div>
       <h3 class="lo yb">Ortak yetenekler</h3><p class="sub yac">Bütün karakterlerde çıkabilir.</p>

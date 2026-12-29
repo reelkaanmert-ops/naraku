@@ -39,3 +39,14 @@ Misafir girişi eski tarayıcı kaydını kullanır. E-posta ile giriş yapan he
 ### Test
 
 Bir terminalde `python -m http.server 8765` çalıştırın. Playwright ve Chromium kuruluysa başka terminalde `python tests/smoke_v2.py` çalıştırın (`CHROMIUM_PATH` isteğe bağlı). Test, yalnızca test tarayıcısında savaş fonksiyonlarını açar; dağıtılan oyunda bu test kancaları yoktur. 30 × 5 × 2 kısa karşılaşma, kartlar, GM görünürlüğü ve birleşim akışı doğrulanır. Cihaz FPS'si, 15 dalganın tamamı ve gerçek e-posta hesabı eşitlemesi ayrıca test edilmelidir.
+
+## Naraku v2.1 — Akım: Kapasitör
+
+Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yük (karakter seviyesi 15'te 15), yakında hedef varken hareket 4 yük/sn sağlar. Seviye 5'te 30 yükle başlar. 100 yükte otomatik deşarj, en az 4 saniye arayla. Savaş HUD'ında yük çubuğu görünür.
+
+- **Zincir Reaksiyonu** (İyon İşareti + Zincir Arkı): ek normal sıçramalar, 12 hedefli deşarj, işaretler ve artçı etkileşimi.
+- **Yıldırım Hükümdarı** (Gök Mızrağı + Fırtına Çekirdeği): beş ardışık hedef alanı, paratoner etkileşimi ve isabetli yıldırımlarla yük.
+- **Saf Enerji** (Plazma İzi + Kinetik Bobin): dört saniye enerji bedeni, hareket ve temas hasarı, %30 hız ve %25 hasar azaltma.
+- 12 karakter kartı; üç farklı ağaç mührü; yeni özgün portre, 6 yürüyüş ve 4 saldırı karesi, enerji varyantları ve 15 ayrı yetenek/birleşim ikonu. Çizimler önbellekli, efekt ve alan sayıları sınırlı.
+- Önceki Akım gelişimi ve savaş kartı kimlikleri korunur; eski kartlar aynı kimlikli yeni mekaniklere dönüşür. Yarım savaşta yük ve deşarj beklemesi kaydedilir; kısa süreli efektler yeniden yüklenmez.
+- Test: `python tests/akim_v21.py` (aynı yerel sunucu + Playwright). Dört deşarj biçimi × beş harita × iki mod, yük, kalkan, kaydetme ve yeniden başlatma. Gerçek telefon FPS'si ve uzun maç dengesi ayrı doğrulanmalıdır.
