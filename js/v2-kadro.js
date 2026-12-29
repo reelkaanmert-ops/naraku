@@ -88,6 +88,7 @@
     const enemies=()=>A.targets().filter(e=>e.hp>0);
     const nearby=(p,r)=>enemies().filter(e=>d2(e,p)<(r+e.r)**2);
     const near=(p,r)=>A.nearest(p.x,p.y,r);
+    const primaryTarget=()=>near(P(),P().range*(1+V('b')));
     const fx=(k,a,b,r=0,t=.32)=>{if(st.fx.length<36)st.fx.push({k,x:a.x,y:a.y,tx:b?.x??a.x,ty:b?.y??a.y,r,t,d:t});};
     function hit(e,d,o={}){A.hurt(e,d,{canCrit:true,...o});}
     function area(p,r,d,o={},kind='ring'){fx(kind,p,null,r,.48);for(const e of nearby(p,r))hit(e,d,{...o,from:p});}
@@ -143,9 +144,9 @@
     }
     function basic(p,t){st.hits++;const d=p.dmg*(1+V('a')+(M('a')?.15:0))*(S().charLv>=15?1.2:1)*(path(1)?1.4:1);const r=p.range*(1+V('b')+(path(1)?.2:0)),n=2+Math.floor(V('b')*5)+(M('b')?1:0);
       cast(h.style,p,t,d,r,n);}
-    return {st,init(){st.ult=S().charLv>=5?3:8;},attack(dt){
+    return {st,primaryTarget,init(){st.ult=S().charLv>=5?3:8;},attack(dt){
       const p=P();p.atkAnim=Math.max(0,p.atkAnim-dt*3);p.atkT-=dt*p.atkMul*(1+V('f'));if(p.atkT>0)return;
-      const t=near(p,p.range*(1+V('b')));if(!t)return;p.atkT=h.cd;p.atkAnim=1;p.f=t.x<p.x?-1:1;basic(p,t);
+      const t=primaryTarget();if(!t)return;p.atkT=h.cd;p.atkAnim=1;p.f=t.x<p.x?-1:1;basic(p,t);
     },tick(dt){
       const p=P(),t=near(p,Math.max(p.range,250));st.cool-=dt;st.ult-=dt;st.trail-=dt;st.guard=Math.max(0,st.guard-dt);st.spin=Math.max(0,(st.spin||0)-dt);if(st.spin>0){st.spinTick-=dt;if(st.spinTick<=0){st.spinTick=.15;const a=S().t*15;for(let i=0;i<2;i++)line(p,{x:p.x+Math.cos(a+i*Math.PI)*st.spinR,y:p.y+Math.sin(a+i*Math.PI)*st.spinR},16,st.spinD,'beam');}}
       if(L('c')&&st.cool<=0&&t){st.cool=(M('c')?5:7)*(1-p.cdr)*(1-(S().tree.cd[h.id+'_c']||0));cast(h.style,p,t,p.dmg*V('c')*(path(2)?1.6:1),p.range*1.15,4,true);}

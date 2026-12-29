@@ -41,6 +41,7 @@
     const path=()=>S().fuse?.on?S().fuse.f.id:'';
     const add=n=>{st.charge=Math.min(100,st.charge+n);};
     const near=(p,r)=>A.nearest(p.x,p.y,r);
+    const primaryTarget=()=>near(P(),P().range);
     const targets=()=>A.targets().filter(e=>e.hp>0);
     const inRange=(p,r)=>targets().filter(e=>ds(p,e)<(r+e.r)**2);
     const eff=(k)=>1-(S().tree.cd[key(k)]||0);
@@ -83,9 +84,9 @@
     function addTrail(a,b){if(st.zones.length>=12)st.zones.shift();st.zones.push({x:a.x,y:a.y,tx:b.x,ty:b.y,t:M('e')?3.5:2.5,tick:0});}
     function lineDistance(e,z){const dx=z.tx-z.x,dy=z.ty-z.y,q=Math.min(1,Math.max(0,((e.x-z.x)*dx+(e.y-z.y)*dy)/(dx*dx+dy*dy||1)));return (e.x-z.x-q*dx)**2+(e.y-z.y-q*dy)**2;}
     return {
-      st,init(){st.charge=S().charLv>=5?30:0;},attack(dt){
+      st,primaryTarget,init(){st.charge=S().charLv>=5?30:0;},attack(dt){
         const p=P();p.atkAnim=Math.max(0,p.atkAnim-dt*3.5);p.atkT-=dt*p.atkMul;if(p.atkT>0)return;
-        const t=near(p,p.range);if(!t)return;p.atkT=h.cd;p.atkAnim=1;p.f=t.x<p.x?-1:1;st.hits++;add(S().charLv>=15?15:12);
+        const t=primaryTarget();if(!t)return;p.atkT=h.cd;p.atkAnim=1;p.f=t.x<p.x?-1:1;st.hits++;add(S().charLv>=15?15:12);
         if(st.form>0){arc(p,t,1,p.dmg*.7,100,'super');return;}
         arc({x:p.x+13*p.f,y:p.y-10,hand:true},t,2+Math.floor(V('b'))+(path()===key('y1')?2:0),p.dmg,125+(M('b')?35:0),'arc');
       },

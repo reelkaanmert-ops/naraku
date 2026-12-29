@@ -391,7 +391,7 @@
     $('top').innerHTML = `<div class="pf" style="border-color:${fc}">${cvCard(ST.sel, 0, 1.55, .12)}</div>
       <div class="pinfo"><div class="row" style="gap:6px"><span class="lo" style="font-size:15px">${Hesap.gm ? 'GM' : 'Oyuncu'}</span><span class="chip">Sv. ${ST.plv}</span></div><div class="xbar"><i style="width:${Math.min(100, ST.pxp / pxpNeed(ST.plv) * 100)}%"></i></div></div>
       <div class="pill">${GOLD}<span>${fmtTop(ST.gold)}</span></div><div class="pill">${GEM}<span>${fmtTop(ST.gems)}</span></div>
-      <button class="tile set" data-act="settings" aria-label="Ayarlar">${DI('gear')}</button>`;
+      <button class="full-menu" data-fullscreen aria-label="Tam ekran" aria-pressed="false"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10V3h7M18 3h7v7M25 18v7h-7M10 25H3v-7"/></svg></button><button class="tile set" data-act="settings" aria-label="Ayarlar">${DI('gear')}</button>`;
   }
   const NAVI = { market: DI('shop'), pet: GI.svg('pet', 'dz'), savas: DI('battle'), gorevler: DI('quest'), karakter: DI('hero') };
 
@@ -630,6 +630,7 @@
   function settingsModal() {
     $('ov').innerHTML = `<div class="modal"><h2 class="lo">AYARLAR</h2>
       <button class="btn alt" style="width:100%" data-act="fps" aria-pressed="${Game.showFPS}">FPS göstergesi · ${Game.showFPS?'Açık':'Kapalı'}</button>
+      <button class="btn alt fulltext" data-fullscreen aria-pressed="${window.NarakuFullscreen?.active||false}" style="width:100%">${window.NarakuFullscreen?.active?'Tam ekrandan çık':'Tam ekran'}</button>
       <button class="btn" data-act="yama" style="width:100%">Yama notları · ${SURUM}</button>
       <button class="btn alt" data-act="oturum"  style="width:100%">${Hesap.gm ? 'GM modundan çık' : Hesap.signedIn ? 'Çıkış yap' : 'Hesaba giriş yap'}</button><p class="sub" style="text-align:left">${Store.ok ? 'İlerlemen hesabına kaydediliyor; başka cihazda aynı hesapla devam edebilirsin.' : 'İlerleme şimdilik bu cihazda kayıtlı.'}</p>
       <p class="sub" style="text-align:left">WASD veya oklarla hareket et ve kartlar arasında gezin. Enter veya Boşluk ile onayla. Savaşta aynı tuşlarla duraklat.</p>
@@ -743,6 +744,7 @@
     const sk = (S.fuse?.on ? el(S.fuse.f.icon||S.fuse.f.id, S.fuse.f.n, '★', 'fus') : '') + Object.keys(S.p.sk).map(id => el(id, S.skMap[id].n, S.p.sk[id])).join('');
     $('ov').innerHTML = `<div class="modal"><h2>Duraklatıldı</h2><p class="mute">${S.kb?S.kb.n+' '+Game.clock(S.t):'Dalga '+S.wave} · ${S.kills} canavar</p>${sk ? `<div class="eldeki">${sk}</div>` : '<p class="mute">Henüz yetenek yok</p>'}
       ${Hesap.gm && S.route && !S.fuse.on ? '<p>GM · Bir yol dene</p>'+YOLLAR.paths[S.ch.id].map(f=>'<button class="btn alt" style="width:100%;margin-bottom:6px" data-act="gmroute" data-id="'+f.id+'">'+f.n+'</button>').join('') : ''}
+      <button class="btn alt fulltext" data-fullscreen style="width:100%;margin-bottom:8px">${window.NarakuFullscreen?.active?'Tam ekrandan çık':'Tam ekran'}</button>
       <button class="btn" data-act="resume"  style="width:100%">Devam et</button><button class="btn alt" data-act="quit" style="width:100%;margin-top:8px">Oyunu bitir (kazandıkların alınır)</button></div>`;
     $('ov').classList.remove('hide');
   }

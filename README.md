@@ -75,3 +75,11 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - Diğer 29 kahramanın yürüyüşünde tek sabit gövde/baş, iki dönüşümlü ayak/etek pozu ve nötr geçiş kullanılır. Saldırı, ayrı kaynak pozundan hizalanır ve kısa toparlanma pozu ile biter.
 - Ayrı menü portreleri (40×48, Akım 34×44) ve 32 renge kadar paletle daha detaylı kalır; kaynak resimler aynen saklanır.
 - Savaş dengesi, karakter kimlikleri ve kayıtlar değişmez. Yeni piksel ızgarası ve yürüyüş tutarlılığı testleri smoke testine eklenmiştir. Cihaz FPS'leri ayrıca ölçülmelidir.
+
+## Naraku v2.3.0 — Geniş görüş ve tam ekran
+
+- Kamera yürürken 1.0'dan 0.76'ya yumuşakça geçer (her eksende yaklaşık %32 daha fazla dünya alanı), durunca yavaşça yaklaşır. P8 sprite'ları ekran pikseline sabitlenir; kahramanın 44×48 çizimi değişmez. Masaüstünde kamera en az 900 dünya birimi düşey görüş sunar. Düşman doğma/uzaklaştırma sınırları görünen alanı takip eder.
+- Kırmızı köşe işareti ana saldırıyla aynı hedef seçiciyi kullanır; menzil dışındaki hedef veya ölü düşman işaretlenmez. Ek alan saldırıları/sürü saldırıları ayrı hedefleri etkileyebilir.
+- 25 biyom düşmanı, elitler ve 15 boss kimliği, yüksek kontrastlı 16×16 temel piksel silüetlerden önbelleklenir: normal 32×32, elit 48×48, boss 64×64.
+- Geniş ekranlarda sol gezinme, yatay ana ekran, geniş karakter ızgarası. Savaşta tuval ekranı doldurur. Tam ekran düğmesi veya F tuşu; tarayıcı API'si yoksa kullanılabilir alanı dolduran görünüm kullanılır. iPhone Safari'de tarayıcı çubuğunu web sayfası zorla gizleyemez.
+- `tests/view_v23.py` mobil ve masaüstü görünümü, kamera mesafesi, çizim boyutu, hedef seçimi, piksel düşmanlar ve tam ekran geçişini kontrol eder. Gerçek cihaz ve tarayıcı hareketleri ayrıca denenmelidir.

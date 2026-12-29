@@ -1,5 +1,8 @@
-window.SURUM = '2.2.1';
+window.SURUM = '2.3.0';
 window.YAMA = `<div style="text-align:left">
+<h3>2.3.0 · Geniş Görüş ve Tam Ekran</h3>
+<p>Hareket halinde kamera yumuşakça uzaklaşır; durunca eski konumuna döner. Karakter sprite boyu ve saldırı menzili değişmez. Ana saldırının sıradaki hedefi kırmızı köşe çerçevesiyle gösterilir.</p>
+<p>Beş biyomun normal düşmanları, elitleri ve bossları yüksek kontrastlı 16×16 piksel silüetlerden çizilir. Masaüstünde geniş görüş, sol menü, yatay ana ekran ve geniş karakter ızgarası. Tam ekran düğmesi/F tuşu, desteklenmeyen tarayıcılarda tam görünüm. iOS tarayıcı çubuğu yalnız tarayıcı izin verirse gizlenebilir.</p>
 <h3>2.2.1 · Piksel Savaş Stili</h3>
 <p>Savaşta tüm karakterler 22×24 mantıksal pikselde, 44×48 keskin sprite olarak çizilir. Ortak 15 renkli karakter paleti ve daha güçlü kontrast; yürüyüşte sabit gövde, dönüşümlü ayak hareketleri ve saldırı toparlanma pozu. Menü portreleri daha detaylı ancak daha belirgin pikselli. Yetenekler ve kayıtlar değişmedi.</p>
 <h3>2.2.0 · 29 Aralık 2026 · Kadro Görsel Revizyonu</h3>

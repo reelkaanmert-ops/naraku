@@ -6,6 +6,7 @@ window.Game = (() => {
   let cv, c, S = null, raf = 0, last = 0, VW = 400, VH = 700, scale = 1, WW = 535, WH = 1158, ws = 1, dpr = 1, pk = 1, cb = {};
   const keys = {}; const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
+  let baseWs=1, viewW=400, viewH=700, cameraZoom=1;
   const GORUS = 620000; // ekranda görünen alan (birim²): 390×844 telefonda 535 × 1158
   let showFPS=false, fpsStart=0, frames=0;
   try {showFPS=localStorage.getItem('naraku.fps')==='1'} catch {}
@@ -20,20 +21,24 @@ window.Game = (() => {
     cv = canvas; c = cv.getContext('2d'); cb = callbacks;
     const resize = () => {
       dpr = window.devicePixelRatio || 1;
-      const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return;
+      const r = cv.parentElement.getBoundingClientRect(); if (!r.width||!r.height) return;
       const iz = P8.izgara(r.width * dpr, r.height * dpr); pk = iz.k / dpr; // pk: bir oyun pikselinin CSS boyu
       frozenFrame = null;
       cv.width = iz.w; cv.height = iz.h; cv.style.width = iz.w * pk + 'px'; cv.style.height = iz.h * pk + 'px'; c.imageSmoothingEnabled = false;
       scale = Math.min(r.width / 340, r.height / 600); VW = r.width / scale; VH = r.height / scale; // VW, VH, scale: göstergeler
-      ws = Math.sqrt(r.width * r.height / GORUS); WW = r.width / ws; WH = r.height / ws; // WW, WH, ws: savaş alanı; her ekranda aynı büyüklükte alan görünür
+      viewW=r.width;viewH=r.height;
+      // Desktop gets a wider world, not a portrait area enlarged and clipped.
+      baseWs=Math.sqrt(viewW*viewH/GORUS);
+      if(viewW/viewH>=1.2)baseWs=Math.min(baseWs,viewH/900);
+      cameraDimensions();
     };
     new ResizeObserver(resize).observe(cv.parentElement); resize();
     addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.key === 'Escape' && S && !S.over) cb.onPause(true); if (/^[1-4]$/.test(e.key) && cb.onKey) cb.onKey(+e.key); });
     addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-    addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+    addEventListener('blur', () => { for (const k in keys) keys[k] = 0; joy.on=false;joy.id=null;joy.dx=joy.dy=0; });
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
     cv.addEventListener('pointerdown', e => {
-      if (!S || joy.on) return; const [x, y] = pos(e);
+      if (!S || S.paused || S.over || joy.on) return; const [x, y] = pos(e);
       if (y < VH * .35) return; // joystick ekranın alt kısmında
       joy.on = true; joy.id = e.pointerId; joy.ox = x; joy.oy = y; joy.dx = joy.dy = 0; cv.setPointerCapture(e.pointerId);
     });
@@ -44,10 +49,23 @@ window.Game = (() => {
       joy.dx = dx / m; joy.dy = dy / m;
     });
     const up = e => { if (e.pointerId === joy.id) { joy.on = false; joy.dx = joy.dy = 0; } };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture',up);
     document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.paused && !S.over) cb.onPause(); });
   }
 
+  function cameraDimensions(){ws=baseWs*cameraZoom;WW=viewW/ws;WH=viewH/ws;}
+  function cameraStep(dt,moving){
+    // Ease out while moving, ease in more slowly once stopped. Sprite raster dimensions never change.
+    const goal=moving?.76:1, speed=moving?2.8:1.65;
+    cameraZoom+=(goal-cameraZoom)*(1-Math.exp(-dt*speed));
+    if(Math.abs(cameraZoom-goal)<.001)cameraZoom=goal;
+    cameraDimensions();
+  }
+  function primaryTarget(){
+    if(!S||S.over)return null;
+    const p=S.p;
+    return S.hx?.primaryTarget?S.hx.primaryTarget():nearest(p.x,p.y-16,S.ch.kind==='melee'?p.range+10:p.range);
+  }
   // ---------- oyuncu istatistikleri ----------
   function recalc() {
     const p = S.p, ch = S.ch, L = S.charLv, g = S.gear, sk = p.sk;
@@ -105,7 +123,7 @@ window.Game = (() => {
       if(!o.devam) waveBonuses(S);
       S.banner={t:1.7,txt:S.kb.n};
     }
-    setFPS(showFPS);
+    cameraZoom=1;cameraDimensions();joy.on=false;joy.id=null;joy.dx=joy.dy=0;setFPS(showFPS);
     cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
   // Yarım kalan savaş: sayfa yenilenirse aynı dalganın başından sürer (düz veri, meta.js cihazda saklar)
@@ -269,7 +287,7 @@ window.Game = (() => {
   function shock(x, y, r, d) { S.fx.push({ k: 'ring', x, y, r, t: 0, d: .35, col: '255,220,150' }); for (const e of targets()) if ((e.x - x) ** 2 + (e.y - y) ** 2 < r * r) hurt(e, d, { kb: 20 }); }
   function* targetsGen() { yield* S.en; if (S.boss) yield S.boss; }
   const targets = () => S.boss ? S.en.concat([S.boss]) : S.en;
-  function nearest(x, y, maxR) { let b = null, bd = maxR * maxR; for (const e of targetsGen()) { const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; b = e; } } return b; }
+  function nearest(x, y, maxR) { let b = null, bd = maxR * maxR; for (const e of targetsGen()) { if(e.hp<=0)continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; b = e; } } return b; }
   function densest() { let b = null, bc = -1; const T = targets(); for (let i = 0; i < Math.min(T.length, 40); i++) { const e = T[(Math.random() * T.length) | 0]; let n = 0; for (const o of T) if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 80 * 80) n++; if (n > bc) { bc = n; b = e; } } return b; }
 
   // ---------- saldırılar ----------
@@ -277,7 +295,7 @@ window.Game = (() => {
     const s = S, p = s.p, ch = s.ch;
     p.atkT -= dt * p.atkMul; p.atkAnim = Math.max(0, p.atkAnim - dt * 3);
     if (p.atkT > 0) return;
-    const t = nearest(p.x, p.y - 16, ch.kind === 'melee' ? p.range + 10 : p.range); if (!t) return;
+    const t = primaryTarget(); if (!t) return;
     p.atkT = ch.cd; p.atkAnim = 1; p.f = t.x < p.x ? -1 : 1;
     const ang = Math.atan2(t.y - (p.y - 16), t.x - p.x);
     if (ch.kind === 'melee') {
@@ -401,7 +419,7 @@ window.Game = (() => {
     if (s.hx) spd *= s.hx.speedMul();
     if (p.dash && p.dash.t > 0) { p.dash.t -= dt; p.x += Math.cos(p.dash.a) * 480 * dt; p.y += Math.sin(p.dash.a) * 480 * dt; }
     else { p.x += mx * spd * dt; p.y += my * spd * dt; }
-    p.moving = ml > .1; s.his.step(p, dt, spd); s.his.tick(dt); if (Math.abs(mx) > .1) p.f = mx < 0 ? -1 : 1;
+    p.moving = ml > .1; cameraStep(dt,p.moving||!!(p.dash&&p.dash.t>0)); s.his.step(p, dt, spd); s.his.tick(dt); if (Math.abs(mx) > .1) p.f = mx < 0 ? -1 : 1;
     if (p.moving) { p.mx = mx; p.my = my; }
     for (const k of ['inv', 'boost', 'boostCd', 'buffT', 'rage']) if (p[k] > 0) p[k] -= dt;
     if (s.hx) s.hx.attack(dt); else attack(dt);
@@ -624,12 +642,27 @@ window.Game = (() => {
     // hasar sayıları: piksel yazı, büyümez, yalnız yükselir
     { const m = c.getTransform(); P8.duz(c, () => { for (const n of s.nums) { if (n.t < .12 && ((n.t * 40) | 0) % 2) continue; const y = n.y - 30 * (1 - (1 - n.t / .7) ** 3); GOSTERGE8.yaz(c, typeof n.v === 'number' ? Math.round(n.v) : n.v, Math.round(m.a * n.x + m.e), Math.round(m.d * y + m.f), n.c ? P8.renk(n.c) : n.hurt ? 'e' : n.crit ? 'y' : 'w', { al: 'c', b: n.crit }); } }); }
     c.globalAlpha = 1;
+    // Main attack target: crisp corner brackets, fixed pixel width, independent of camera zoom.
+    const target=primaryTarget();
+    if(target && !(target.petK&&target.petK<.55))drawTarget(c,target);
     c.restore();
     // kenar karartma
     // V2: no obscuring vignette on any map.
     haritaOk(camX, camY); offscreen(camX, camY);
     hud();
     if (joy.on) EFEKT8.kol(c, joy.ox, joy.oy, joy.dx, joy.dy);
+  }
+  function drawTarget(c,e){
+    const m=c.getTransform(),x=Math.round(m.a*e.x+m.c*e.y+m.e),y=Math.round(m.b*e.x+m.d*e.y+m.f);
+    const w=e.isBoss?64:e.elite?48:32,h=w, pad=4;
+    const L=x-(w>>1)-pad,R=x+(w>>1)+pad,T=y-h-pad,B=y+pad;
+    if(R<0||L>cv.width||B<0||T>cv.height)return;
+    const len=e.isBoss?13:8;
+    P8.duz(c,()=>{for(const [X,Y,dx,dy] of [[L,T,1,1],[R,T,-1,1],[L,B,1,-1],[R,B,-1,-1]]){
+      c.fillStyle='#260c13';c.fillRect(Math.min(X,X+dx*len)-1,Y-2,len+3,5);c.fillRect(X-2,Math.min(Y,Y+dy*len)-1,5,len+3);
+      c.fillStyle='#ff4848';c.fillRect(Math.min(X,X+dx*len),Y-1,len+1,3);c.fillRect(X-1,Math.min(Y,Y+dy*len),3,len+1);
+      c.fillStyle='#ffd3c7';c.fillRect(X,Y,1,1);
+    }});
   }
   // ekran dışındaki en yakın sandık ve güçler: kenarda simge ve yön ucu
   function haritaOk(camX, camY) {
@@ -706,5 +739,5 @@ window.Game = (() => {
     for(const k of [f.a,f.b])grant(k,Math.max(0,3-lv(k)));
     S.fuse.f=f;S.fuse.on=true;S.route.active=f.id;toast(f.n);return true;
   }
-  return { gmRoute, clock, setFPS, get showFPS(){return showFPS}, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
+  return { gmRoute, clock, primaryTarget, get camera(){return {zoom:cameraZoom,width:WW,height:WH,base:baseWs};}, setFPS, get showFPS(){return showFPS}, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
 })();

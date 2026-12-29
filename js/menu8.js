@@ -5,7 +5,8 @@ window.MENU8 = (() => {
   const F8 = () => window.FIGUR8 || {}, G8 = () => window.GORSEL8 || {};
   let k = 2, p = 1; // k: bir oyun pikselinin ekran pikseli, p: CSS boyu (sanat/8bit/KURALLAR.md)
   function olcu() {
-    const d = devicePixelRatio || 1, w = document.getElementById('app')?.clientWidth || innerWidth;
+    const d = devicePixelRatio || 1, raw = document.getElementById('app')?.clientWidth || innerWidth;
+    const w = innerWidth/innerHeight>=1.2 ? Math.min(raw,Math.max(340,Math.min(420,innerHeight*.60))) : raw;
     k = Math.max(1, Math.floor(w * d / 178)); p = k / d; root.style.setProperty('--p', p + 'px');
   }
 
