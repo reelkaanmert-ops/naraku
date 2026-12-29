@@ -12,13 +12,16 @@
    if(pos!==d.data.length)throw Error('Akım art data length');g.putImageData(d,0,0);return a;
  }
  const art=decode(AKIM_ART.portrait),frames=AKIM_ART.frames.map(decode),sprites=new Map();
+ // Separate menu art from the deliberately compact battle sprite. Nearest-neighbor, prepared once.
+ const battle={w:56,h:50,ax:28,ay:46,handX:17,handY:23};
+ const battleFrames=frames.map(src=>{const a=cv(battle.w,battle.h),g=a.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,0,0,a.width,a.height);return a;});
  const face=cv(26,26);{const g=face.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(art,8,0,35,35,0,0,26,26);}
  // Powered form adds a sharp one-pixel electrical outline to each moving/attack pose.
- function sprite(frame,form){if(!form||frame===8)return frames[frame];if(sprites.has(frame))return sprites.get(frame);
-   const src=frames[frame],a=cv(64,64),g=a.getContext('2d'),d=src.getContext('2d').getImageData(0,0,64,64),o=g.createImageData(64,64);
-   for(let y=1;y<63;y++)for(let x=1;x<63;x++){const i=(y*64+x)*4;if(d.data[i+3]||![i-4,i+4,i-256,i+256].some(j=>d.data[j+3]>0))continue;
+ function sprite(frame,form){if(!form||frame===8)return battleFrames[frame];if(sprites.has(frame))return sprites.get(frame);
+   const src=battleFrames[frame],{w,h}=battle,a=cv(w,h),g=a.getContext('2d'),d=src.getContext('2d').getImageData(0,0,w,h),o=g.createImageData(w,h),stride=w*4;
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;if(d.data[i+3]||![i-4,i+4,i-stride,i+stride].some(j=>d.data[j+3]>0))continue;
      o.data.set([62,229,240,255],i);}
-   g.putImageData(o,0,0);g.drawImage(src,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#46ddff25';g.fillRect(0,0,64,64);g.globalCompositeOperation='source-over';sprites.set(frame,a);return a;
+   g.putImageData(o,0,0);g.drawImage(src,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#46ddff25';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';sprites.set(frame,a);return a;
  }
  function portrait(a,h,o={}){if(h!==id)return false;const d=a.clientWidth?Math.min(2,devicePixelRatio||1):1,W=Math.round((a.clientWidth||a.width)*d),H=Math.round((a.clientHeight||a.height)*d);if(!W||!H)return true;
    if(a.width!==W)a.width=W;if(a.height!==H)a.height=H;const g=a.getContext('2d');g.imageSmoothingEnabled=false;
@@ -30,7 +33,7 @@
  const oldP=MENU8.portre,oldR=R.portrait,oldV=V.portrait;MENU8.portre=(a,h,o)=>portrait(a,h,o)||oldP(a,h,o);R.portrait=(a,h,g,col)=>portrait(a,h,{gold:g})||oldR(a,h,g,col);V.portrait=(a,h,o)=>portrait(a,h,o)||oldV(a,h,o);
  function px(a){const b=PX.buf(a.width,a.height),d=a.getContext('2d').getImageData(0,0,a.width,a.height).data;for(let i=0;i<b.d.length;i++){if(d[4*i+3]<128)continue;b.d[i]=PX.ID[P8.renk('#'+[d[4*i],d[4*i+1],d[4*i+2]].map(x=>x.toString(16).padStart(2,'0')).join(''))];}return b;}
  const hf=cv(22,22);hf.getContext('2d').imageSmoothingEnabled=false;hf.getContext('2d').drawImage(face,0,0,22,22);FIGUR8.yuz[id]=px(hf);FIGUR8.portre[id]=px(art);
- V.akimArt={face:hf,portrait:art,frames};
+ V.akimArt={face:hf,portrait:art,frames,battleFrames,battle};
  const icon=(k)=>{const a=cv(48,48),{r,p,l}=pen(a);r(0,0,48,48,'#111b2b');p([[4,12],[12,4],[36,4],[44,12],[44,36],[36,44],[12,44],[4,36]],'#233e56');
  const zap=(pts,col=cyan)=>{l(pts,'#102a42',7);l(pts,col,4);l(pts,light,1);};
  const dot=(x,y)=>{r(x-3,y-3,7,7,blue);r(x-2,y-2,5,5,cyan);r(x-1,y-1,3,3,light);};
@@ -55,8 +58,8 @@
    if(st.ult>3.76&&st.casts>0)f=8;
    const shown=sprite(f,st.form>0);
    FG8.golge(c,p.x,p.y,10);
-   if(st.form>0&&p.moving)P8.bas(c,shown,p.x-p.vx*.06,p.y-p.vy*.06,{ax:32,ay:59,flip:p.f<0,alfa:.25});
-   P8.bas(c,shown,p.x,p.y,{ax:32,ay:59,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
+   if(st.form>0&&p.moving)P8.bas(c,shown,p.x-p.vx*.06,p.y-p.vy*.06,{ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:.25});
+   P8.bas(c,shown,p.x,p.y,{ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
    if(st.shield||p.shield||p.manaShield)FG8.halka(c,p.x,p.y-14,35,'T',0,.9);
  };
  const oldFx=V.drawFx,TAU=Math.PI*2;
@@ -67,7 +70,7 @@
  if(ground){for(const z of st.zones){if(!vis(z.x,z.y,100))continue;c.globalAlpha=Math.min(.75,z.t);bolt(z.x,z.y,z.tx,z.ty,Math.floor(z.x),.8,false);}for(const q of st.pending){if(!vis(q.x,q.y,q.r))continue;c.globalAlpha=.5;c.strokeStyle=cyan;c.lineWidth=u;ring(q.x,q.y,q.r);c.globalAlpha=.18;ring(q.x,q.y,q.r*(.4+.6*q.t/q.dur));}for(const q of st.rods){if(!vis(q.x,q.y))continue;c.globalAlpha=.45;c.strokeStyle=mid;c.lineWidth=u;ring(q.x,q.y,150);c.globalAlpha=1;c.fillStyle=ink;c.fillRect(q.x-4*u,q.y-18*u,8*u,19*u);c.fillStyle=brass;c.fillRect(q.x-2*u,q.y-17*u,4*u,15*u);c.fillStyle=light;c.fillRect(q.x-3*u,q.y-19*u,6*u,4*u);}}
  else {for(const [e,q] of st.marks){if(q.n<1||!vis(e.x,e.y))continue;c.globalAlpha=.8;c.fillStyle=cyan;for(let i=0;i<Math.min(3,q.n);i++)c.fillRect(e.x+(i-1)*4*u,e.y-24-3*u,2*u,2*u);}
  for(const f of st.fx){if(!vis(f.x,f.y,240)&&!vis(f.tx,f.ty,240))continue;const q=f.t/f.d;c.globalAlpha=Math.min(1,q*2);
- if(f.k==='arc'||f.k==='super'||f.k==='rod')bolt(f.hand?s.p.x+s.p.f*19*u:f.x,f.hand?s.p.y-30*u:f.y-12,f.tx,f.ty-12,f.seed,f.k==='super'?1.4:1);
+ if(f.k==='arc'||f.k==='super'||f.k==='rod')bolt(f.hand?s.p.x+s.p.f*battle.handX*u:f.x,f.hand?s.p.y-battle.handY*u:f.y-12,f.tx,f.ty-12,f.seed,f.k==='super'?1.4:1);
  else if(f.k==='strike'){bolt(f.x-46,f.y-220,f.x,f.y-6,f.seed,1.45);c.strokeStyle=light;c.lineWidth=u;ring(f.x,f.y,f.r*(1-q*.55));}
  else{c.strokeStyle=cyan;c.lineWidth=u;const r=f.r*(.35+.65*(1-q));ring(f.x,f.y,r);for(let i=0;i<7;i++){const a=i*TAU/7+f.seed;c.fillStyle=light;c.fillRect(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r*.58,2*u,2*u);}}}
  }c.restore();};

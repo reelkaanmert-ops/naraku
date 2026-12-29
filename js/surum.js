@@ -1,5 +1,7 @@
-window.SURUM = '2.1.1';
+window.SURUM = '2.1.2';
 window.YAMA = `<div style="text-align:left">
+<h3>2.1.2 · Akım Savaş Görseli</h3>
+<p>Akım savaşta daha kompakt: sprite yüksekliği yaklaşık %22, genişliği %12,5 küçüldü. Portreler, hasar, menzil ve hareket hızı aynı. Elektrik efektleri ve ayak hizası yeni ölçeğe uyarlandı.</p>
 <h3>2.1.1 · 29 Aralık 2026 · Akım Görsel Revizyonu</h3>
 <p>Onaylanan 16-bit pixel art portre, dokuz ayrı savaş pozu, elektrik formu ve eldivenden çıkan yıldırım. Yetenekler ve gelişim yolları değişmedi. Küçük çözünürlüklü görseller bir kez belleğe alınır.</p>
 <h3>2.1.0 · 29 Aralık 2026 · Akım</h3>

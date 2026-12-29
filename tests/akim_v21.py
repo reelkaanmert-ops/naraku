@@ -14,10 +14,15 @@ with sync_playwright() as p:
     result=page.evaluate("""() => {
       const gear=Game.state.gear,id='v2_akim',rows=[];
       const assert=(x,m)=>{if(!x)throw Error(m);};
-      if (window.SURUM==='2.1.1') {
+      if (D.V2.akimArt) {
         const art=D.V2.akimArt;
         assert(art.portrait.width===68&&art.portrait.height===88,'portrait dimensions');
         assert(art.frames.length===9,'nine animation poses');
+        if(window.SURUM==='2.1.2'){
+          assert(art.battleFrames.length===9&&art.battleFrames.every(f=>f.width===56&&f.height===50),'compact battle poses');
+          assert(new Set(art.battleFrames.map(f=>f.toDataURL())).size===9,'distinct compact poses');
+          assert(art.battle.ax===28&&art.battle.ay===46,'battle anchor');
+        }
         assert(new Set(art.frames.map(f=>f.toDataURL())).size===9,'duplicate poses');
         for(const f of art.frames){const d=f.getContext('2d').getImageData(0,0,64,64).data;
           assert(f.width===64&&f.height===64&&d.some((v,i)=>i%4===3&&v===255),'empty animation frame');}
@@ -36,7 +41,12 @@ with sync_playwright() as p:
         if(route==='y3')assert(st.form>3.9&&s.hx.speedMul()===1.3,'energy form');
         Game.grant(id+'_d',5);st.ult=0;st.charge=100;Game._step(1/30);assert(st.shield===1,'shield');let hp=p.hp;p.inv=0;Game.hitPlayer(10);assert(p.hp===hp&&st.shield===0,'shield absorb');
         st.charge=64;const d=Game.dump();assert(d.heroState.charge===64,'save');
-        Game.render();
+        if(route==='y3'&&window.SURUM==='2.1.2'){
+          const original=P8.bas,seen=[];P8.bas=(c,art,x,y,o={})=>{if(art.width===56&&art.height===50)seen.push(o);return original(c,art,x,y,o);};
+          st.ult=3;st.form=2;p.moving=true;p.atkAnim=0;
+          try{Game.render();}finally{P8.bas=original;}
+          assert(seen.length>=2&&seen.every(o=>o.ax===28&&o.ay===46),'powered compact frame and afterimage');
+        }else Game.render();
         Game.stop();Game.start({charId:id,charLv:20,gear,biome,kabus,devam:d,olayKapali:true});assert(Game.state.hx.st.charge===64,'restore');
         rows.push([biome,kabus,route]); 
       }

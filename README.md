@@ -57,3 +57,7 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - Dokuz farklı poz (bekleme, 4 yürüyüş, hazırlık, saldırı, toparlanma, elektrik formu). Ayak hizası sabit; enerji formunda hareket ve saldırı çizimleri de elektrik konturu alır. Ana yıldırım eldivenden çıkar.
 - Bu dosyalardan kayıpsız palet/RLE biçiminde oluşturulan `js/akim-art.js` başlangıçta bir kez çözülür; savaş sırasında hazır tuvallere çizilir. Oynanış, yük ve birleşim değerleri aynıdır.
 - Görselleri yeniden paketlemek için: `node tools/pack-akim-art.js` (ImageMagick 7 gerekir).
+
+## Naraku v2.1.2 — Akım savaş ölçeği
+
+- Sadece savaş çizimi 64×64 yerine 56×50 piksel tuvale önbelleklenir (yaklaşık %22 daha kısa, %12,5 daha dar). Ayak ve eldiven efektleri yeni ölçeğe sabitlenir. Menü portresi ve tüm oynanış değerleri aynı kalır.
