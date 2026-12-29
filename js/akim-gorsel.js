@@ -13,27 +13,22 @@
  }
  const art=decode(AKIM_ART.portrait),frames=AKIM_ART.frames.map(decode),sprites=new Map();
  // Separate menu art from the deliberately compact battle sprite. Nearest-neighbor, prepared once.
- const battle={w:56,h:50,ax:28,ay:46,handX:17,handY:23};
- const battleFrames=frames.map(src=>{const a=cv(battle.w,battle.h),g=a.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,0,0,a.width,a.height);return a;});
- const face=cv(26,26);{const g=face.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(art,8,0,35,35,0,0,26,26);}
+ const P=NARAKU_PIXEL,battle={w:44,h:48,ax:22,ay:44,handX:14,handY:22};
+ const logical=P.make(frames),battleFrames=logical.map(a=>P.upscale(a)),menu=P.menu(art,34,44);
+ const face=cv(26,26);{const g=face.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(menu,4,0,18,18,0,0,26,26);}
  // Powered form adds a sharp one-pixel electrical outline to each moving/attack pose.
- function sprite(frame,form){if(!form||frame===8)return battleFrames[frame];if(sprites.has(frame))return sprites.get(frame);
-   const src=battleFrames[frame],{w,h}=battle,a=cv(w,h),g=a.getContext('2d'),d=src.getContext('2d').getImageData(0,0,w,h),o=g.createImageData(w,h),stride=w*4;
-   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;if(d.data[i+3]||![i-4,i+4,i-stride,i+stride].some(j=>d.data[j+3]>0))continue;
-     o.data.set([62,229,240,255],i);}
-   g.putImageData(o,0,0);g.drawImage(src,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#46ddff25';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';sprites.set(frame,a);return a;
- }
+ function sprite(frame,form){if(!form||frame===8)return battleFrames[frame];if(!sprites.has(frame))sprites.set(frame,P.upscale(P.powered(logical[frame])));return sprites.get(frame);}
  function portrait(a,h,o={}){if(h!==id)return false;const d=a.clientWidth?Math.min(2,devicePixelRatio||1):1,W=Math.round((a.clientWidth||a.width)*d),H=Math.round((a.clientHeight||a.height)*d);if(!W||!H)return true;
    if(a.width!==W)a.width=W;if(a.height!==H)a.height=H;const g=a.getContext('2d');g.imageSmoothingEnabled=false;
    g.fillStyle='#101522';g.fillRect(0,0,W,H);g.fillStyle='#192238';g.fillRect(Math.round(W*.10),Math.round(H*.05),Math.round(W*.8),Math.round(H*.9));
-   const src=H<=60*d&&W<=90*d?face:art,q=Math.min((W-4)/src.width,(H-4)/src.height);
+   const src=H<=60*d&&W<=90*d?face:menu,q=Math.min((W-4)/src.width,(H-4)/src.height);
    const w=Math.round(src.width*q),ht=Math.round(src.height*q);g.drawImage(src,Math.round((W-w)/2),Math.round((H-ht)/2),w,ht);
    if(o.gold){g.strokeStyle=brass;g.lineWidth=Math.max(2,W/48);g.strokeRect(2,2,W-4,H-4);}if(o.locked){g.fillStyle='#090b1588';g.fillRect(0,0,W,H);}return true;
  }
  const oldP=MENU8.portre,oldR=R.portrait,oldV=V.portrait;MENU8.portre=(a,h,o)=>portrait(a,h,o)||oldP(a,h,o);R.portrait=(a,h,g,col)=>portrait(a,h,{gold:g})||oldR(a,h,g,col);V.portrait=(a,h,o)=>portrait(a,h,o)||oldV(a,h,o);
  function px(a){const b=PX.buf(a.width,a.height),d=a.getContext('2d').getImageData(0,0,a.width,a.height).data;for(let i=0;i<b.d.length;i++){if(d[4*i+3]<128)continue;b.d[i]=PX.ID[P8.renk('#'+[d[4*i],d[4*i+1],d[4*i+2]].map(x=>x.toString(16).padStart(2,'0')).join(''))];}return b;}
- const hf=cv(22,22);hf.getContext('2d').imageSmoothingEnabled=false;hf.getContext('2d').drawImage(face,0,0,22,22);FIGUR8.yuz[id]=px(hf);FIGUR8.portre[id]=px(art);
- V.akimArt={face:hf,portrait:art,frames,battleFrames,battle};
+ const hf=cv(22,22);hf.getContext('2d').imageSmoothingEnabled=false;hf.getContext('2d').drawImage(face,0,0,22,22);FIGUR8.yuz[id]=px(hf);FIGUR8.portre[id]=px(menu);
+ V.akimArt={face:hf,portrait:art,menu,frames,battleFrames,battle,logical};
  const icon=(k)=>{const a=cv(48,48),{r,p,l}=pen(a);r(0,0,48,48,'#111b2b');p([[4,12],[12,4],[36,4],[44,12],[44,36],[36,44],[12,44],[4,36]],'#233e56');
  const zap=(pts,col=cyan)=>{l(pts,'#102a42',7);l(pts,col,4);l(pts,light,1);};
  const dot=(x,y)=>{r(x-3,y-3,7,7,blue);r(x-2,y-2,5,5,cyan);r(x-1,y-1,3,3,light);};

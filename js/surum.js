@@ -1,5 +1,7 @@
-window.SURUM = '2.2.0';
+window.SURUM = '2.2.1';
 window.YAMA = `<div style="text-align:left">
+<h3>2.2.1 · Piksel Savaş Stili</h3>
+<p>Savaşta tüm karakterler 22×24 mantıksal pikselde, 44×48 keskin sprite olarak çizilir. Ortak 15 renkli karakter paleti ve daha güçlü kontrast; yürüyüşte sabit gövde, dönüşümlü ayak hareketleri ve saldırı toparlanma pozu. Menü portreleri daha detaylı ancak daha belirgin pikselli. Yetenekler ve kayıtlar değişmedi.</p>
 <h3>2.2.0 · 29 Aralık 2026 · Kadro Görsel Revizyonu</h3>
 <p>30 kahramanın tamamı özgün 16-bit pixel art görünümünde, kompakt savaş ölçeğinde. Akım dışındaki 29 kahramana ayrı bekleme, yürüyüş ve saldırı çizimleri, yeni portre ve tema bazlı yetenek simgeleri. Görseller başlangıçta önbelleğe alınır. Mevcut yetenek değerleri, gelişim yolları ve kayıtlar korunur.</p>
 <h3>2.1.2 · Akım Savaş Görseli</h3>

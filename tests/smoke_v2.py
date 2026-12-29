@@ -16,15 +16,23 @@ with sync_playwright() as p:
  page.wait_for_timeout(300)
  result=page.evaluate(r'''() => {
   const gear={...Game.state.gear}, failures=[], samples=[];let count=0, hits=0, bosses=0, routeChecks=0, skillChecks=0;
-  if(SURUM==='2.2.0'){
+  if(['2.2.0','2.2.1'].includes(SURUM)){
     const roster=D.V2.rosterArt,unique=new Set();
     if(Object.keys(roster).length!==29)throw Error('missing roster art '+Object.keys(roster).length);
     for(const h of D.V2.roster){
       if(h.id==='v2_akim')continue;
       const a=roster[h.id];
-      if(!a||a.frames.length!==3||a.battle.length!==3||a.portrait.width!==80||a.portrait.height!==96||a.battle.some(f=>f.width!==56||f.height!==50))throw Error('invalid art '+h.id);
+      if(!a||a.frames.length!==3||a.battle.length!==3||a.portrait.width!==80||a.portrait.height!==96||a.battle.some(f=>f.width!==(SURUM==='2.2.1'?44:56)||f.height!==(SURUM==='2.2.1'?48:50)))throw Error('invalid art '+h.id);
       if(new Set(a.frames.map(f=>f.toDataURL())).size!==3)throw Error('repeated pose '+h.id);
       if(a.battle.some(f=>!f.getContext('2d').getImageData(0,0,f.width,f.height).data.some((v,i)=>i%4===3&&v>0)))throw Error('empty art '+h.id);
+      if(SURUM==='2.2.1'){
+        if(a.menu.width!==40||a.menu.height!==48||a.walk.length!==4||a.attack.length!==3)throw Error('new motion '+h.id);
+        const block=f=>{const d=f.getContext('2d').getImageData(0,0,44,48).data;for(let y=0;y<48;y+=2)for(let x=0;x<44;x+=2){const i=(y*44+x)*4;for(const j of [i+4,i+176,i+180])for(let k=0;k<4;k++)if(d[i+k]!==d[j+k])throw Error('non-pixel block '+h.id);}};
+        [...a.walk,...a.attack].forEach(block);
+        if(new Set(a.walk.map(f=>f.toDataURL())).size<3)throw Error('walk poses '+h.id);
+        const data=a.walk.map(f=>f.getContext('2d').getImageData(0,0,44,24).data);
+        if(data.some(q=>q.some((v,i)=>v!==data[0][i])))throw Error('unstable top body '+h.id);
+      }
       unique.add(a.portrait.toDataURL());
     }
     if(unique.size!==29)throw Error('repeated character art');

@@ -18,10 +18,10 @@ with sync_playwright() as p:
         const art=D.V2.akimArt;
         assert(art.portrait.width===68&&art.portrait.height===88,'portrait dimensions');
         assert(art.frames.length===9,'nine animation poses');
-        if(['2.1.2','2.2.0'].includes(window.SURUM)){
-          assert(art.battleFrames.length===9&&art.battleFrames.every(f=>f.width===56&&f.height===50),'compact battle poses');
+        if(['2.1.2','2.2.0','2.2.1'].includes(window.SURUM)){
+          assert(art.battleFrames.length===9&&art.battleFrames.every(f=>f.width===(SURUM==='2.2.1'?44:56)&&f.height===(SURUM==='2.2.1'?48:50)),'compact battle poses');
           assert(new Set(art.battleFrames.map(f=>f.toDataURL())).size===9,'distinct compact poses');
-          assert(art.battle.ax===28&&art.battle.ay===46,'battle anchor');
+          assert(art.battle.ax===(SURUM==='2.2.1'?22:28)&&art.battle.ay===(SURUM==='2.2.1'?44:46),'battle anchor');
         }
         assert(new Set(art.frames.map(f=>f.toDataURL())).size===9,'duplicate poses');
         for(const f of art.frames){const d=f.getContext('2d').getImageData(0,0,64,64).data;
@@ -41,11 +41,11 @@ with sync_playwright() as p:
         if(route==='y3')assert(st.form>3.9&&s.hx.speedMul()===1.3,'energy form');
         Game.grant(id+'_d',5);st.ult=0;st.charge=100;Game._step(1/30);assert(st.shield===1,'shield');let hp=p.hp;p.inv=0;Game.hitPlayer(10);assert(p.hp===hp&&st.shield===0,'shield absorb');
         st.charge=64;const d=Game.dump();assert(d.heroState.charge===64,'save');
-        if(route==='y3'&&['2.1.2','2.2.0'].includes(window.SURUM)){
-          const original=P8.bas,seen=[];P8.bas=(c,art,x,y,o={})=>{if(art.width===56&&art.height===50)seen.push(o);return original(c,art,x,y,o);};
+        if(route==='y3'&&['2.1.2','2.2.0','2.2.1'].includes(window.SURUM)){
+          const original=P8.bas,seen=[];P8.bas=(c,art,x,y,o={})=>{if(art.width===(SURUM==='2.2.1'?44:56)&&art.height===(SURUM==='2.2.1'?48:50))seen.push(o);return original(c,art,x,y,o);};
           st.ult=3;st.form=2;p.moving=true;p.atkAnim=0;
           try{Game.render();}finally{P8.bas=original;}
-          assert(seen.length>=2&&seen.every(o=>o.ax===28&&o.ay===46),'powered compact frame and afterimage');
+          assert(seen.length>=2&&seen.every(o=>o.ax===(SURUM==='2.2.1'?22:28)&&o.ay===(SURUM==='2.2.1'?44:46)),'powered compact frame and afterimage');
         }else Game.render();
         Game.stop();Game.start({charId:id,charLv:20,gear,biome,kabus,devam:d,olayKapali:true});assert(Game.state.hx.st.charge===64,'restore');
         rows.push([biome,kabus,route]); 

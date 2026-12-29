@@ -123,7 +123,7 @@
    const ring=(x,y,r,ratio=0.65)=>{c.beginPath();c.ellipse(x,y,r,Math.max(1,r*ratio),0,0,TAU);c.stroke();};
    if(ground){for(const z of st.zones){c.globalAlpha=.16*Math.min(1,z.t);c.beginPath();c.ellipse(z.x,z.y,z.r,z.r*.65,0,0,TAU);c.fill();c.globalAlpha=.42;c.lineWidth=u;ring(z.x,z.y,z.r);}}
    else{
-     if(st.clone){c.globalAlpha=.5;P8.bas(c,V.rosterArt?.[h.id]?.battle[0]||mini(h,0,false),st.clone.x,st.clone.y);c.globalAlpha=1;}
+     if(st.clone){c.globalAlpha=.5;P8.bas(c,V.rosterArt?.[h.id]?.battle[0]||mini(h,0,false),st.clone.x,st.clone.y,V.rosterArt?.[h.id]?.size||{});c.globalAlpha=1;}
      for(const m of st.summons){const a=summonSprite(m.kind,col,Math.floor(s.t*10)%2);P8.bas(c,a,m.x,m.y,{ax:11,ay:19,alfa:.9});}
      for(const f of st.fx){const q=f.t/f.d,x=f.x,y=f.y-12,tx=f.tx,ty=f.ty-12;c.globalAlpha=Math.min(1,q*2);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=u*(f.k==='beam'?3:2);
        if(f.r&&f.x===f.tx&&f.y===f.ty){const r=f.r*(.3+.7*(1-q));ring(x,y,r);if(['rune','ice','root','sound','crescent'].includes(f.k)){for(let i=0;i<8;i++){const a=i*TAU/8+q;c.fillRect(x+Math.cos(a)*r-2,y+Math.sin(a)*r*.65-3,u*2,u*3);}}}

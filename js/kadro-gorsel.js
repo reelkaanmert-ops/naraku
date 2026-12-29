@@ -5,18 +5,19 @@
    for(let i=0;i<r.length;i+=2){const count=r.charCodeAt(i),k=4*r.charCodeAt(i+1);for(let j=0;j<count;j++)for(let z=0;z<4;z++)d.data[n++]=p.charCodeAt(k+z);}
    if(n!==d.data.length)throw Error('Naraku art data length');g.putImageData(d,0,0);return a;};
  const px=a=>{const b=PX.buf(a.width,a.height),d=a.getContext('2d').getImageData(0,0,a.width,a.height).data;for(let i=0;i<b.d.length;i++){if(d[4*i+3]<128)continue;const hex='#'+[d[4*i],d[4*i+1],d[4*i+2]].map(x=>x.toString(16).padStart(2,'0')).join('');b.d[i]=PX.ID[P8.renk(hex)];}return b;};
- const all=V.rosterArt={},size={w:56,h:50,ax:28,ay:48};
+ const all=V.rosterArt={},size={w:44,h:48,ax:22,ay:46},P=NARAKU_PIXEL;
  function resize(src,w,h,sx=0,sy=0,sw=src.width,sh=src.height,dx=0,dy=0,dw=w,dh=h){const a=cv(w,h),g=a.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return a;}
  for(const h of V.roster){const q=window.NARAKU_ROSTER_ART?.[h.id];if(!q||h.id==='v2_akim')continue;
-   const full=q.frames.map(decode),face=resize(full[0],22,22,23,0,34,36);
-   const battle=full.map(p=>resize(p,size.w,size.h,0,0,p.width,p.height,4,0,48,50));
-   all[h.id]={portrait:full[0],frames:full,battle,face,size};
-   FIGUR8.portre[h.id]=px(full[0]);FIGUR8.yuz[h.id]=px(face);
+   const full=q.frames.map(decode),menu=P.menu(full[0]),face=resize(menu,22,22,11,0,18,18);
+   const motion=P.roster(full),idle=P.upscale(motion.idle),walk=motion.walk.map(p=>P.upscale(p)),attack=motion.attack.map(p=>P.upscale(p)),ready=P.upscale(motion.ready);
+   const battle=[idle,walk[1],attack[0]];
+   all[h.id]={portrait:full[0],menu,frames:full,battle,face,size,logical:motion,walk,attack,ready};
+   FIGUR8.portre[h.id]=px(menu);FIGUR8.yuz[h.id]=px(face);
  }
  function portrait(a,id,o={}){const q=all[id],h=V.defs[id];if(!q)return false;const d=a.clientWidth?Math.min(2,devicePixelRatio||1):1,W=Math.round((a.clientWidth||a.width)*d),H=Math.round((a.clientHeight||a.height)*d);if(!W||!H)return true;
    if(a.width!==W)a.width=W;if(a.height!==H)a.height=H;const g=a.getContext('2d');g.imageSmoothingEnabled=false;
    g.fillStyle='#101522';g.fillRect(0,0,W,H);g.fillStyle=h.c;g.globalAlpha=.24;g.fillRect(Math.round(W*.1),Math.round(H*.05),Math.round(W*.8),Math.round(H*.9));g.globalAlpha=1;
-   const src=H<=60*d&&W<=90*d?q.face:q.portrait,scale=Math.min((W-4)/src.width,(H-4)/src.height),w=Math.round(src.width*scale),ht=Math.round(src.height*scale);
+   const src=H<=60*d&&W<=90*d?q.face:q.menu,scale=Math.min((W-4)/src.width,(H-4)/src.height),w=Math.round(src.width*scale),ht=Math.round(src.height*scale);
    g.drawImage(src,Math.round((W-w)/2),Math.round((H-ht)/2),w,ht);
    if(o.gold){g.strokeStyle='#d6a76a';g.lineWidth=Math.max(2,W/48);g.strokeRect(2,2,W-4,H-4);}if(o.locked){g.fillStyle='#090b1588';g.fillRect(0,0,W,H);}return true;
  }
@@ -24,11 +25,10 @@
  MENU8.portre=(a,id,o)=>portrait(a,id,o)||oldP(a,id,o);R.portrait=(a,id,g,col)=>portrait(a,id,{gold:g})||oldR(a,id,g,col);V.portrait=(a,id,o)=>portrait(a,id,o)||oldV(a,id,o);
  const oldHero=FG8.kahraman;FG8.kahraman=(c,s,t)=>{const q=all[s.ch.id];if(!q)return oldHero(c,s,t);const p=s.p,h=s.ch,st=s.hx.st;
    const moving=p.moving,step=Math.floor(t*9)%4;
-   // Three separately illustrated poses; the four-phase step cycle reuses contact/idle with one-pixel body sway.
-   const attack=p.atkAnim>0,pose=attack?(p.atkAnim>.30?2:0):moving?(step%2?1:0):0;
-   const offset=attack?0:moving?(step===1||step===3?1:0):0;
+   // No torso/face swapping in the walk cycle. Attack finishes with a short recovery and returns to the same idle stance.
+   const shown=p.atkAnim>.52?q.attack[0]:p.atkAnim>.12?q.attack[1]:moving?q.walk[step]:q.battle[0];
    FG8.golge(c,p.x,p.y,10);
-   P8.bas(c,q.battle[pose],p.x,p.y,{ax:size.ax,ay:size.ay+offset,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
+   P8.bas(c,shown,p.x,p.y,{ax:size.ax,ay:size.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
    if(p.shield||p.manaShield||st.shield>0)FG8.halka(c,p.x,p.y-14,35,'T',0,.9);
  };
  // Skill cards are now ability symbols rather than repeating the hero image.

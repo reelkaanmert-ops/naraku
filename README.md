@@ -68,3 +68,10 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - 80×96 portreler ve tema bazlı yetenek simgeleri, HUD, menü ve savaşta kullanılır. Görseller yalnızca başlangıçta çözülüp hazır tuvallere alınır; her savaş karesinde yeniden oluşturulmaz.
 - Kaynak atlaslar `assets/kadro/`, paketleyici `tools/pack-roster-art.js`. Oyun dengesi, birleşim tarifleri, karakter kimlikleri ve kayıtlar değişmez.
 - `tests/smoke_v2.py` artık 29 yeni görselin boyutunu, farklı pozlarını ve benzersiz portrelerini de doğrular. Gerçek cihaz FPS'si ayrıca ölçülmelidir.
+
+## Naraku v2.2.1 — Piksel savaş stili
+
+- Savaş sprite'ları gerçek 22×24 pikselde, 15 renge kadar ortak karakter paleti ve keskin 2× büyütmeyle 44×48 tuvale önbelleklenir. 2×2 bloklar hiçbir zaman interpolasyonla çizilmez. Akım'ın dokuz pozu ve enerji formu korunur.
+- Diğer 29 kahramanın yürüyüşünde tek sabit gövde/baş, iki dönüşümlü ayak/etek pozu ve nötr geçiş kullanılır. Saldırı, ayrı kaynak pozundan hizalanır ve kısa toparlanma pozu ile biter.
+- Ayrı menü portreleri (40×48, Akım 34×44) ve 32 renge kadar paletle daha detaylı kalır; kaynak resimler aynen saklanır.
+- Savaş dengesi, karakter kimlikleri ve kayıtlar değişmez. Yeni piksel ızgarası ve yürüyüş tutarlılığı testleri smoke testine eklenmiştir. Cihaz FPS'leri ayrıca ölçülmelidir.
