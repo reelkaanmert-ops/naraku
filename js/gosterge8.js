@@ -8,7 +8,7 @@ window.GOSTERGE8 = (() => {
   function yaz(c, s, x, y, col, o = {}) { s = temiz(s); const w = tw(s, o.b), b = tut(s + col + (o.b ? 1 : 0) + (o.bg || ''), () => { const g = on(buf(w + 2, 14), () => text(s, 1, 4, col, { b: o.b })); return o.duz ? g : on(buf(w + 4, 16), () => put(outline(g), 0, 0)); }), d = o.duz ? 0 : 1; c.drawImage(b, R(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)) - 1 - d, R(y) - 4 - d); return w; }
   const kutu = (c, x, y, w, h, k) => { c.fillStyle = C[k]; c.fillRect(R(x), R(y), R(w), R(h)); };
   function cubuk(c, x, y, w, h, o, a, b, z) { kutu(c, x - 1, y - 1, w + 2, h + 2, 'k'); kutu(c, x, y, w, h, z); const q = R(w * Math.max(0, Math.min(1, o))); if (q) { kutu(c, x, y, q, h, a); if (h > 3) kutu(c, x, y, q, 1, b); } }
-  const yuzB = {}; function yuz(id, altin) { const Y = window.FIGUR8?.yuz?.[id]; if (!Y) return null; const k = id + (altin ? 1 : 0); return yuzB[k] || (yuzB[k] = cv(altin ? PX.altin(Y) : Y)); }
+  const yuzB = {}; function yuz(id, altin) { if(id==='v2_akim'&&D.V2?.akimArt)return D.V2.akimArt.face; const Y = window.FIGUR8?.yuz?.[id]; if (!Y) return null; const k = id + (altin ? 1 : 0); return yuzB[k] || (yuzB[k] = cv(altin ? PX.altin(Y) : Y)); }
   const mini = id => { const b = window.GORSEL8?.yetenekK?.[id]; return b && cv(b); };
   const PARS = map(`
 .y.y.y.

@@ -9,7 +9,7 @@ with sync_playwright() as p:
  page.route('**/js/game.js?*',lambda r:r.fulfill(body=code,content_type='application/javascript'))
  page.goto(os.getenv('NARAKU_TEST_URL','http://127.0.0.1:8765/'))
  page.wait_for_timeout(300)
- page.click('#gm-sec');page.fill('#gm-kod','0000');page.click('#gm-form button');page.wait_for_selector('[data-act=play]',timeout=15000)
+ page.click('#gm-sec');page.locator('#gm-kod').evaluate("e=>e.value='0000'");page.locator('#gm-form').evaluate('f=>f.requestSubmit()');page.wait_for_selector('[data-act=play]',timeout=15000)
  page.click('[data-tab=karakter]');page.wait_for_timeout(450)
  print('GM cards',page.locator('[data-cv]').count(),'admin',page.locator('[data-cv=v2_tekyumruk]').count(),flush=True)
  page.click('[data-tab=savas]');page.wait_for_timeout(420);page.click('[data-act=play]')

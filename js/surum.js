@@ -1,5 +1,7 @@
-window.SURUM = '2.1.0';
+window.SURUM = '2.1.1';
 window.YAMA = `<div style="text-align:left">
+<h3>2.1.1 · 29 Aralık 2026 · Akım Görsel Revizyonu</h3>
+<p>Onaylanan 16-bit pixel art portre, dokuz ayrı savaş pozu, elektrik formu ve eldivenden çıkan yıldırım. Yetenekler ve gelişim yolları değişmedi. Küçük çözünürlüklü görseller bir kez belleğe alınır.</p>
 <h3>2.1.0 · 29 Aralık 2026 · Akım</h3>
 <p>Akım baştan tasarlandı: isabet ve hareketle dolan yük göstergesi, 12 yetenek, üç farklı deşarj. Zincir Reaksiyonu çoklu sıçrama; Yıldırım Hükümdarı alan kontrolü; Saf Enerji hareket ve temas hasarı. Yeni özgün portre, sprite, yetenek ikonları ve yıldırım efektleri. Eski Akım kartları yeni karşılıklarıyla devam eder.</p>
 <h3>2.0.0 · 29 Aralık 2026 · Yeni Çağ</h3>

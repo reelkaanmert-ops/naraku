@@ -9,11 +9,19 @@ with sync_playwright() as p:
     code=Path('js/game.js').read_text().replace('return { gmRoute, clock,','return { spawnEnemy,render,grant,hitPlayer,gmRoute, clock,')
     page.route('**/js/game.js?*',lambda r:r.fulfill(body=code,content_type='application/javascript'))
     page.goto(os.getenv('NARAKU_TEST_URL','http://127.0.0.1:8765/'))
-    page.click('#gm-sec');page.fill('#gm-kod','0000');page.click('#gm-form button')
+    page.click('#gm-sec');page.locator('#gm-kod').evaluate("e=>e.value='0000'");page.locator('#gm-form').evaluate('f=>f.requestSubmit()')
     page.wait_for_selector('[data-act=play]'); page.click('[data-act=play]');page.wait_for_timeout(250)
     result=page.evaluate("""() => {
       const gear=Game.state.gear,id='v2_akim',rows=[];
       const assert=(x,m)=>{if(!x)throw Error(m);};
+      if (window.SURUM==='2.1.1') {
+        const art=D.V2.akimArt;
+        assert(art.portrait.width===68&&art.portrait.height===88,'portrait dimensions');
+        assert(art.frames.length===9,'nine animation poses');
+        assert(new Set(art.frames.map(f=>f.toDataURL())).size===9,'duplicate poses');
+        for(const f of art.frames){const d=f.getContext('2d').getImageData(0,0,64,64).data;
+          assert(f.width===64&&f.height===64&&d.some((v,i)=>i%4===3&&v===255),'empty animation frame');}
+      }
       for(const biome of Object.keys(D.V2.maps))for(const kabus of [0,1])for(const route of ['base','y1','y2','y3']){
         Game.stop();Game.start({charId:id,charLv:20,gear,biome,kabus,olayKapali:true});
         const s=Game.state,p=s.p,st=s.hx.st; assert(st.charge===30,'initial charge');s.paused=true;s.wave=1;s.betweenT=0;s.waveLen=200;s.spawnT=999;p.sk={};

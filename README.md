@@ -50,3 +50,10 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - 12 karakter kartı; üç farklı ağaç mührü; yeni özgün portre, 6 yürüyüş ve 4 saldırı karesi, enerji varyantları ve 15 ayrı yetenek/birleşim ikonu. Çizimler önbellekli, efekt ve alan sayıları sınırlı.
 - Önceki Akım gelişimi ve savaş kartı kimlikleri korunur; eski kartlar aynı kimlikli yeni mekaniklere dönüşür. Yarım savaşta yük ve deşarj beklemesi kaydedilir; kısa süreli efektler yeniden yüklenmez.
 - Test: `python tests/akim_v21.py` (aynı yerel sunucu + Playwright). Dört deşarj biçimi × beş harita × iki mod, yük, kalkan, kaydetme ve yeniden başlatma. Gerçek telefon FPS'si ve uzun maç dengesi ayrı doğrulanmalıdır.
+
+## Naraku v2.1.1 — Akım görsel revizyonu
+
+- Onaylanan 16-bit karakter çizimi: `assets/akim/portrait.png` (68×88) ve `assets/akim/frames.png` (3×3, 64 piksel hücreler).
+- Dokuz farklı poz (bekleme, 4 yürüyüş, hazırlık, saldırı, toparlanma, elektrik formu). Ayak hizası sabit; enerji formunda hareket ve saldırı çizimleri de elektrik konturu alır. Ana yıldırım eldivenden çıkar.
+- Bu dosyalardan kayıpsız palet/RLE biçiminde oluşturulan `js/akim-art.js` başlangıçta bir kez çözülür; savaş sırasında hazır tuvallere çizilir. Oynanış, yük ve birleşim değerleri aynıdır.
+- Görselleri yeniden paketlemek için: `node tools/pack-akim-art.js` (ImageMagick 7 gerekir).

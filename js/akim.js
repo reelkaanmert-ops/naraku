@@ -50,7 +50,7 @@
     function hit(e,d,o={}){if(!e||e.hp<=0)return;A.hurt(e,d,{canCrit:false,akim:true,...o});}
     function arc(origin,target,n,d,r=125,kind='arc',markIt=true){
       let from=copy(origin),e=target,seen=new Set();
-      for(let i=0;i<n&&e&&e.hp>0;i++){seen.add(e);fx(kind,from,e,0,.22);
+      for(let i=0;i<n&&e&&e.hp>0;i++){seen.add(e);fx(kind,from,e,0,.22);if(i===0&&(origin===P()||origin.hand))st.fx[st.fx.length-1].hand=true;
         const critBonus=markIt&&kind==='arc'&&st.marks.has(e)?V('j'):0;hit(e,d*(i===0?1:.74),{canCrit:true,critBonus,onCrit:critBonus&&M('j')?()=>add(5):null});
         if(markIt)mark(e);from=copy(e);
         let next=null,best=r*r;for(const q of targets()){if(seen.has(q))continue;const dd=ds(q,from);if(dd<best){best=dd;next=q;}}e=next;
@@ -87,7 +87,7 @@
         const p=P();p.atkAnim=Math.max(0,p.atkAnim-dt*3.5);p.atkT-=dt*p.atkMul;if(p.atkT>0)return;
         const t=near(p,p.range);if(!t)return;p.atkT=h.cd;p.atkAnim=1;p.f=t.x<p.x?-1:1;st.hits++;add(S().charLv>=15?15:12);
         if(st.form>0){arc(p,t,1,p.dmg*.7,100,'super');return;}
-        arc({x:p.x+13*p.f,y:p.y-10},t,2+Math.floor(V('b'))+(path()===key('y1')?2:0),p.dmg,125+(M('b')?35:0),'arc');
+        arc({x:p.x+13*p.f,y:p.y-10,hand:true},t,2+Math.floor(V('b'))+(path()===key('y1')?2:0),p.dmg,125+(M('b')?35:0),'arc');
       },
       tick(dt){
         const p=P(),t=near(p,Math.max(p.range,285)),last=st.last||copy(p),dist=Math.sqrt(ds(p,last));st.last=copy(p);
