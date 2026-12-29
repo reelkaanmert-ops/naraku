@@ -18,7 +18,7 @@ with sync_playwright() as p:
         const art=D.V2.akimArt;
         assert(art.portrait.width===68&&art.portrait.height===88,'portrait dimensions');
         assert(art.frames.length===9,'nine animation poses');
-        if(window.SURUM==='2.1.2'){
+        if(['2.1.2','2.2.0'].includes(window.SURUM)){
           assert(art.battleFrames.length===9&&art.battleFrames.every(f=>f.width===56&&f.height===50),'compact battle poses');
           assert(new Set(art.battleFrames.map(f=>f.toDataURL())).size===9,'distinct compact poses');
           assert(art.battle.ax===28&&art.battle.ay===46,'battle anchor');
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         if(route==='y3')assert(st.form>3.9&&s.hx.speedMul()===1.3,'energy form');
         Game.grant(id+'_d',5);st.ult=0;st.charge=100;Game._step(1/30);assert(st.shield===1,'shield');let hp=p.hp;p.inv=0;Game.hitPlayer(10);assert(p.hp===hp&&st.shield===0,'shield absorb');
         st.charge=64;const d=Game.dump();assert(d.heroState.charge===64,'save');
-        if(route==='y3'&&window.SURUM==='2.1.2'){
+        if(route==='y3'&&['2.1.2','2.2.0'].includes(window.SURUM)){
           const original=P8.bas,seen=[];P8.bas=(c,art,x,y,o={})=>{if(art.width===56&&art.height===50)seen.push(o);return original(c,art,x,y,o);};
           st.ult=3;st.form=2;p.moving=true;p.atkAnim=0;
           try{Game.render();}finally{P8.bas=original;}

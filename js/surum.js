@@ -1,5 +1,7 @@
-window.SURUM = '2.1.2';
+window.SURUM = '2.2.0';
 window.YAMA = `<div style="text-align:left">
+<h3>2.2.0 · 29 Aralık 2026 · Kadro Görsel Revizyonu</h3>
+<p>30 kahramanın tamamı özgün 16-bit pixel art görünümünde, kompakt savaş ölçeğinde. Akım dışındaki 29 kahramana ayrı bekleme, yürüyüş ve saldırı çizimleri, yeni portre ve tema bazlı yetenek simgeleri. Görseller başlangıçta önbelleğe alınır. Mevcut yetenek değerleri, gelişim yolları ve kayıtlar korunur.</p>
 <h3>2.1.2 · Akım Savaş Görseli</h3>
 <p>Akım savaşta daha kompakt: sprite yüksekliği yaklaşık %22, genişliği %12,5 küçüldü. Portreler, hasar, menzil ve hareket hızı aynı. Elektrik efektleri ve ayak hizası yeni ölçeğe uyarlandı.</p>
 <h3>2.1.1 · 29 Aralık 2026 · Akım Görsel Revizyonu</h3>

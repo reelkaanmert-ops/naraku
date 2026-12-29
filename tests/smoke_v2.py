@@ -16,6 +16,19 @@ with sync_playwright() as p:
  page.wait_for_timeout(300)
  result=page.evaluate(r'''() => {
   const gear={...Game.state.gear}, failures=[], samples=[];let count=0, hits=0, bosses=0, routeChecks=0, skillChecks=0;
+  if(SURUM==='2.2.0'){
+    const roster=D.V2.rosterArt,unique=new Set();
+    if(Object.keys(roster).length!==29)throw Error('missing roster art '+Object.keys(roster).length);
+    for(const h of D.V2.roster){
+      if(h.id==='v2_akim')continue;
+      const a=roster[h.id];
+      if(!a||a.frames.length!==3||a.battle.length!==3||a.portrait.width!==80||a.portrait.height!==96||a.battle.some(f=>f.width!==56||f.height!==50))throw Error('invalid art '+h.id);
+      if(new Set(a.frames.map(f=>f.toDataURL())).size!==3)throw Error('repeated pose '+h.id);
+      if(a.battle.some(f=>!f.getContext('2d').getImageData(0,0,f.width,f.height).data.some((v,i)=>i%4===3&&v>0)))throw Error('empty art '+h.id);
+      unique.add(a.portrait.toDataURL());
+    }
+    if(unique.size!==29)throw Error('repeated character art');
+  }
   for(const h of D.V2.roster)for(const biome of Object.keys(D.V2.maps))for(const kabus of [0,1]){
     try {
       Game.stop();Game.start({charId:h.id,charLv:20,gear,biome,kabus,olayKapali:true});
@@ -33,7 +46,7 @@ with sync_playwright() as p:
       if(!Number.isFinite(p.hp)||!Number.isFinite(p.x))throw Error('non-finite player');
       if(h.admin){const hp=p.hp;p.inv=0;Game.hitPlayer(900000);if(p.hp!==hp)throw Error('GM receives damage');}
       s.paused=true;s.offering=false;s.fuse.on=false;s.route.active=null;p.sk={};Game.gmRoute(D.FUSIONS[h.id].id);if(!s.fuse.on)throw Error('fusion');routeChecks++;
-      Game.render();
+      p.moving=true;p.atkAnim=0;Game.render();p.atkAnim=.5;Game.render();
       if(kabus===0&&biome==='col')samples.push(h.n+': '+Math.round(before-after));
       count++;
     }catch(e){failures.push([h.id,biome,kabus,String(e),e.stack?.split('\n').slice(0,4)]);}

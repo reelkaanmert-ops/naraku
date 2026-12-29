@@ -61,3 +61,10 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 ## Naraku v2.1.2 — Akım savaş ölçeği
 
 - Sadece savaş çizimi 64×64 yerine 56×50 piksel tuvale önbelleklenir (yaklaşık %22 daha kısa, %12,5 daha dar). Ayak ve eldiven efektleri yeni ölçeğe sabitlenir. Menü portresi ve tüm oynanış değerleri aynı kalır.
+
+## Naraku v2.2.0 — Kadro görsel revizyonu
+
+- Akım'ın onaylanan kompakt savaş ölçeği (56×50 tuval) bütün kadroya uygulanır. Akım'ın önceki dokuz pozu korunur; diğer 29 kahramanın her birinde ayrı bekleme, adım ve saldırı çizimleri bulunur. Adım döngüsü, mevcut çizimleri bir piksellik salınımla birleştirir.
+- 80×96 portreler ve tema bazlı yetenek simgeleri, HUD, menü ve savaşta kullanılır. Görseller yalnızca başlangıçta çözülüp hazır tuvallere alınır; her savaş karesinde yeniden oluşturulmaz.
+- Kaynak atlaslar `assets/kadro/`, paketleyici `tools/pack-roster-art.js`. Oyun dengesi, birleşim tarifleri, karakter kimlikleri ve kayıtlar değişmez.
+- `tests/smoke_v2.py` artık 29 yeni görselin boyutunu, farklı pozlarını ve benzersiz portrelerini de doğrular. Gerçek cihaz FPS'si ayrıca ölçülmelidir.
