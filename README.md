@@ -89,3 +89,8 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - Düşman geliş mesafesi sınırlandırılır; uzaklaşan düşmanlar yalnız görünüm dışındayken yeniden konumlanır. Hedef çerçevesi sprite boyuna uyar.
 - Efekt tamponu yalnız çizilen dikdörtgeni dönüştürür; ekran dışı sprite ve hasar yazıları atlanır. Savaş değerleri ve kayıtlar değiştirilmez.
 - Gerçek donanım FPS ölçümü ayrıca gereklidir.
+
+## Naraku v2.3.2 — Yetenek çizimleri
+- 215 karakter yeteneği ve 90 birleşim için piksel kart görselleri. Konu seçimi her yetenek adına göre elle eşlenmiştir; birleşimler iki malzemenin çizimlerini bir araya getirir.
+- Masaüstü level-up kartlarında daha büyük görsel alanı; mobil düzen korunur. Mekanik ve kart değerleri değişmez.
+- `tests/skill_art_v232.py`: 305 benzersiz görsel, 48×48 ve 16×16 boyutları, birleşim eşlemeleri ve seviye seçimi.

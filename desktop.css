@@ -52,3 +52,14 @@ body.s8 #top .full-menu{display:none}
  body.s8 .home .heroframe{height:calc(var(--p)*85)!important;width:calc(var(--p)*82)}
  body.s8 .home .heroframe>.cardcv{width:calc(var(--p)*74)}
 }
+
+/* Level-up art gets a full-width display area on PC. Mobile keeps compact rows. */
+@media(min-width:800px) and (min-aspect-ratio:5/4) and (min-height:620px){
+ body.s8 .ov[data-mode=cards] .picks{align-items:stretch}
+ body.s8 .ov[data-mode=cards] .pick{grid-template-columns:minmax(0,1fr);grid-template-rows:112px 1fr;min-height:230px}
+ body.s8 .ov[data-mode=cards] .pick .res{display:flex;justify-content:center;align-items:center;border-right:0;border-bottom:1px solid var(--Y);overflow:hidden}
+ body.s8 .ov[data-mode=cards] .pick .res>.yg{width:108px!important;height:108px!important;background-size:108px 108px!important;image-rendering:pixelated}
+ body.s8 .ov[data-mode=cards] .pick .yaz{padding:10px;gap:6px}
+ body.s8 .ov[data-mode=cards] .pick h3{padding-right:0}
+ body.s8 .ov[data-mode=cards] .pick .cent{position:static;margin-top:6px}
+}

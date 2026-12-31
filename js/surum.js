@@ -1,5 +1,7 @@
-window.SURUM = '2.3.1';
+window.SURUM = '2.3.2';
 window.YAMA = `<div style="text-align:left">
+<h3>2.3.2 · Yetenek Çizimleri</h3>
+<p>215 karakter yeteneği ve 90 birleşim için ayrı piksel kart çizimleri. Birleşimler iki malzemeyi birlikte gösterir; masaüstü seviye seçim kartlarında geniş görsel alanı. Kart etkileri, değerler ve kayıtlar aynı.</p>
 <h3>2.3.1 · Uzak Kamera</h3>
 <p>PC savaşında temel dikey görüş 900 yerine en az 1400 dünya birimi; hareketle daha da uzaklaşır. Karakterler, düşmanlar ve çağrılar yarım piksel ölçeğinde net çizilir. Düşmanların geliş mesafesi sınırlı, efekt tamponu yalnız değişen alanı işler. Mobil görünüm ve savaş değerleri korunur.</p>
 <h3>2.3.0 · Geniş Görüş ve Tam Ekran</h3>
