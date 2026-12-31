@@ -6,7 +6,7 @@ window.Game = (() => {
   let cv, c, S = null, raf = 0, last = 0, VW = 400, VH = 700, scale = 1, WW = 535, WH = 1158, ws = 1, dpr = 1, pk = 1, cb = {};
   const keys = {}; const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
-  let baseWs=1, viewW=400, viewH=700, cameraZoom=1;
+  let baseWs=1, viewW=400, viewH=700, cameraZoom=1, desktopBattle=false;
   const GORUS = 620000; // ekranda görünen alan (birim²): 390×844 telefonda 535 × 1158
   let showFPS=false, fpsStart=0, frames=0;
   try {showFPS=localStorage.getItem('naraku.fps')==='1'} catch {}
@@ -29,7 +29,10 @@ window.Game = (() => {
       viewW=r.width;viewH=r.height;
       // Desktop gets a wider world, not a portrait area enlarged and clipped.
       baseWs=Math.sqrt(viewW*viewH/GORUS);
-      if(viewW/viewH>=1.2)baseWs=Math.min(baseWs,viewH/900);
+      desktopBattle=viewW>=800&&viewW/viewH>=1.25;
+      if(desktopBattle)baseWs=Math.min(baseWs,viewH/1400);
+      else if(viewW/viewH>=1.2)baseWs=Math.min(baseWs,viewH/900);
+      P8.setActorScale(desktopBattle);
       cameraDimensions();
     };
     new ResizeObserver(resize).observe(cv.parentElement); resize();
@@ -55,7 +58,7 @@ window.Game = (() => {
 
   function cameraDimensions(){ws=baseWs*cameraZoom;WW=viewW/ws;WH=viewH/ws;}
   function cameraStep(dt,moving){
-    // Ease out while moving, ease in more slowly once stopped. Sprite raster dimensions never change.
+    // Ease out while moving; actor raster is stable within each device layout.
     const goal=moving?.76:1, speed=moving?2.8:1.65;
     cameraZoom+=(goal-cameraZoom)*(1-Math.exp(-dt*speed));
     if(Math.abs(cameraZoom-goal)<.001)cameraZoom=goal;
@@ -164,9 +167,9 @@ window.Game = (() => {
     if (s.endless) s.endlessWaves = (s.endlessWaves || 0) + 1;
   }
   const hpMul = w => (S.kb ? S.kb.hp : 1) * (1 + .12 * (w - 1) + .10 * Math.max(0, Math.min(w, 15) - 6) + .15 * Math.max(0, Math.min(w, 15) - 5)) * (w > 15 ? 1.1 ** (w - 15) : 1);
-  // Harita sınırsız: canavarlar görüşün hemen dışından gelir, oyuncu yürüyorsa çoğu önünden
+  // Masaüstünde görüş büyüse bile karşılaşma mesafesi gereksiz uzamasın.
   function ringPos() {
-    const p = S.p, hw = WW / 2 + 45, hh = WH * .55 + 50, a = p.moving && Math.random() < .6 ? Math.atan2(p.my, p.mx) + rnd(-.9, .9) : rnd(0, TAU);
+    const p = S.p, hw = (desktopBattle?Math.min(WW,1450):WW) / 2 + 45, hh = (desktopBattle?Math.min(WH,950):WH) * .55 + 50, a = p.moving && Math.random() < .6 ? Math.atan2(p.my, p.mx) + rnd(-.9, .9) : rnd(0, TAU);
     const cx = Math.cos(a), sy = Math.sin(a), k = Math.max(290, Math.min(hw / Math.max(.001, Math.abs(cx)), hh / Math.max(.001, Math.abs(sy))));
     return { x: p.x + cx * k, y: p.y + sy * k };
   }
@@ -180,7 +183,7 @@ window.Game = (() => {
   function spawnBoss(rank=S.wave) {
     const s = S, key = ((rank - 1) % 15) + 1, B = D.V2.boss(s.biome,rank,BOSSES[key] || BOSSES[5]);
     const m = (1 + .0375 * Math.max(0, Math.min(s.wave, 15) - 5)) * (s.wave > 15 ? 1 + (s.wave - 15) / 5 * .9 : 1) * (s.kb ? s.kb.hp : 1);
-    s.boss = { rank, bid: B.id, n: B.n, skin:B.skin, x: s.p.x, y: s.p.y - Math.max(300, WH * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
+    s.boss = { rank, bid: B.id, n: B.n, skin:B.skin, x: s.p.x, y: s.p.y - Math.max(300, (desktopBattle?Math.min(WH,950):WH) * .55 + 30), vx: 0, vy: 0, hp: B.hp * m, max: B.hp * m, dmg: B.dmg * (s.kb ? s.kb.dmg : 1) * (s.wave > 15 ? 1 + (s.wave - 15) * .04 : 1), spd: B.spd, r: B.r, age: 0, t1: 3, t2: 4, state: 'walk', st: 0, flash: 0, frozen: 0, stun: 0, slow: 0, root: 0, poison: 0, pdps: 0, fear: 0, hitCd: 0, isBoss: true, atk: 0 };
     s.banner = { t: 2.4, txt: B.n + '!' };
   }
   function spawnTick(dt) {
@@ -640,7 +643,7 @@ window.Game = (() => {
     for (const b of s.proj) s.hx ? s.hx.drawProj(E8, b) : EFEKT8.mermi(E8, b, t); for (const b of s.eproj) EFEKT8.mermiD(E8, b, t);
     for (const f of s.fx) EFEKT8.fx(E8, f); EFEKT8.kapat(c); D.V2.drawFx(c,s,false);
     // hasar sayıları: piksel yazı, büyümez, yalnız yükselir
-    { const m = c.getTransform(); P8.duz(c, () => { for (const n of s.nums) { if (n.t < .12 && ((n.t * 40) | 0) % 2) continue; const y = n.y - 30 * (1 - (1 - n.t / .7) ** 3); GOSTERGE8.yaz(c, typeof n.v === 'number' ? Math.round(n.v) : n.v, Math.round(m.a * n.x + m.e), Math.round(m.d * y + m.f), n.c ? P8.renk(n.c) : n.hurt ? 'e' : n.crit ? 'y' : 'w', { al: 'c', b: n.crit }); } }); }
+    { const m = c.getTransform(); P8.duz(c, () => { for (const n of s.nums) { if (n.t < .12 && ((n.t * 40) | 0) % 2) continue; const y = n.y - 30 * (1 - (1 - n.t / .7) ** 3); const X=m.a*n.x+m.e,Y=m.d*y+m.f;if(X<-30||Y<-20||X>cv.width+30||Y>cv.height+20)continue; GOSTERGE8.yaz(c, typeof n.v === 'number' ? Math.round(n.v) : n.v, Math.round(m.a * n.x + m.e), Math.round(m.d * y + m.f), n.c ? P8.renk(n.c) : n.hurt ? 'e' : n.crit ? 'y' : 'w', { al: 'c', b: n.crit }); } }); }
     c.globalAlpha = 1;
     // Main attack target: crisp corner brackets, fixed pixel width, independent of camera zoom.
     const target=primaryTarget();
@@ -654,10 +657,10 @@ window.Game = (() => {
   }
   function drawTarget(c,e){
     const m=c.getTransform(),x=Math.round(m.a*e.x+m.c*e.y+m.e),y=Math.round(m.b*e.x+m.d*e.y+m.f);
-    const w=e.isBoss?64:e.elite?48:32,h=w, pad=4;
+    const w=Math.round((e.isBoss?64:e.elite?48:32)*P8.actorScale),h=w, pad=3;
     const L=x-(w>>1)-pad,R=x+(w>>1)+pad,T=y-h-pad,B=y+pad;
     if(R<0||L>cv.width||B<0||T>cv.height)return;
-    const len=e.isBoss?13:8;
+    const len=Math.max(5,Math.round((e.isBoss?13:8)*P8.actorScale));
     P8.duz(c,()=>{for(const [X,Y,dx,dy] of [[L,T,1,1],[R,T,-1,1],[L,B,1,-1],[R,B,-1,-1]]){
       c.fillStyle='#260c13';c.fillRect(Math.min(X,X+dx*len)-1,Y-2,len+3,5);c.fillRect(X-2,Math.min(Y,Y+dy*len)-1,5,len+3);
       c.fillStyle='#ff4848';c.fillRect(Math.min(X,X+dx*len),Y-1,len+1,3);c.fillRect(X-1,Math.min(Y,Y+dy*len),3,len+1);
@@ -739,5 +742,5 @@ window.Game = (() => {
     for(const k of [f.a,f.b])grant(k,Math.max(0,3-lv(k)));
     S.fuse.f=f;S.fuse.on=true;S.route.active=f.id;toast(f.n);return true;
   }
-  return { gmRoute, clock, primaryTarget, get camera(){return {zoom:cameraZoom,width:WW,height:WH,base:baseWs};}, setFPS, get showFPS(){return showFPS}, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
+  return { gmRoute, clock, primaryTarget, get camera(){return {zoom:cameraZoom,width:WW,height:WH,base:baseWs,actorScale:P8.actorScale,desktop:desktopBattle};}, setFPS, get showFPS(){return showFPS}, _step: dt => { if (S && !S.paused && !S.over) update(dt); }, init, start, stop, dump, choose, eventChoose, setPaused, continueEndless, get state() { return S; } };
 })();

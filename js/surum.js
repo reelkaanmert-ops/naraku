@@ -1,5 +1,7 @@
-window.SURUM = '2.3.0';
+window.SURUM = '2.3.1';
 window.YAMA = `<div style="text-align:left">
+<h3>2.3.1 · Uzak Kamera</h3>
+<p>PC savaşında temel dikey görüş 900 yerine en az 1400 dünya birimi; hareketle daha da uzaklaşır. Karakterler, düşmanlar ve çağrılar yarım piksel ölçeğinde net çizilir. Düşmanların geliş mesafesi sınırlı, efekt tamponu yalnız değişen alanı işler. Mobil görünüm ve savaş değerleri korunur.</p>
 <h3>2.3.0 · Geniş Görüş ve Tam Ekran</h3>
 <p>Hareket halinde kamera yumuşakça uzaklaşır; durunca eski konumuna döner. Karakter sprite boyu ve saldırı menzili değişmez. Ana saldırının sıradaki hedefi kırmızı köşe çerçevesiyle gösterilir.</p>
 <p>Beş biyomun normal düşmanları, elitleri ve bossları yüksek kontrastlı 16×16 piksel silüetlerden çizilir. Masaüstünde geniş görüş, sol menü, yatay ana ekran ve geniş karakter ızgarası. Tam ekran düğmesi/F tuşu, desteklenmeyen tarayıcılarda tam görünüm. iOS tarayıcı çubuğu yalnız tarayıcı izin verirse gizlenebilir.</p>

@@ -28,7 +28,7 @@
    // No torso/face swapping in the walk cycle. Attack finishes with a short recovery and returns to the same idle stance.
    const shown=p.atkAnim>.52?q.attack[0]:p.atkAnim>.12?q.attack[1]:moving?q.walk[step]:q.battle[0];
    FG8.golge(c,p.x,p.y,10);
-   P8.bas(c,shown,p.x,p.y,{ax:size.ax,ay:size.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
+   P8.bas(c,shown,p.x,p.y,{actor:true,ax:size.ax,ay:size.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
    if(p.shield||p.manaShield||st.shield>0)FG8.halka(c,p.x,p.y-14,35,'T',0,.9);
  };
  // Skill cards are now ability symbols rather than repeating the hero image.

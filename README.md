@@ -83,3 +83,9 @@ Akım artık ortak v2 kahraman savaş şablonunu kullanmaz. Normal isabet 12 yü
 - 25 biyom düşmanı, elitler ve 15 boss kimliği, yüksek kontrastlı 16×16 temel piksel silüetlerden önbelleklenir: normal 32×32, elit 48×48, boss 64×64.
 - Geniş ekranlarda sol gezinme, yatay ana ekran, geniş karakter ızgarası. Savaşta tuval ekranı doldurur. Tam ekran düğmesi veya F tuşu; tarayıcı API'si yoksa kullanılabilir alanı dolduran görünüm kullanılır. iPhone Safari'de tarayıcı çubuğunu web sayfası zorla gizleyemez.
 - `tests/view_v23.py` mobil ve masaüstü görünümü, kamera mesafesi, çizim boyutu, hedef seçimi, piksel düşmanlar ve tam ekran geçişini kontrol eder. Gerçek cihaz ve tarayıcı hareketleri ayrıca denenmelidir.
+
+## Naraku v2.3.1 — Uzak kamera
+- Masaüstünde en az 1400 dünya birimi dikey görüş (önceki taban 900); hareketle yaklaşık 1842. Karakter ve düşman savaş sprite'ları yarım ölçekli, en yakın komşu yöntemiyle önbelleklenir. Menü portreleri ve mobil ölçek aynı.
+- Düşman geliş mesafesi sınırlandırılır; uzaklaşan düşmanlar yalnız görünüm dışındayken yeniden konumlanır. Hedef çerçevesi sprite boyuna uyar.
+- Efekt tamponu yalnız çizilen dikdörtgeni dönüştürür; ekran dışı sprite ve hasar yazıları atlanır. Savaş değerleri ve kayıtlar değiştirilmez.
+- Gerçek donanım FPS ölçümü ayrıca gereklidir.

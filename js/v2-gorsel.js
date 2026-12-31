@@ -96,7 +96,7 @@
  const oldHero=FG8.kahraman;
  FG8.kahraman=(c,s,t)=>{const h=V.defs[s.ch.id];if(!h)return oldHero(c,s,t);const p=s.p,f=p.atkAnim>0?3:p.moving?1+(Math.floor(t*10)%2):0;
    FG8.golge(c,p.x,p.y,10);FG8.halka(c,p.x,p.y,25,P8.renk(h.lc),1,.4);
-   P8.bas(c,mini(h,f,s.gold20),p.x,p.y,{flip:p.f<0,alfa:p.inv>0&&Math.floor(t*12)%2?.55:1});
+   P8.bas(c,mini(h,f,s.gold20),p.x,p.y,{actor:true,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*12)%2?.55:1});
    if(p.shield||p.manaShield||s.hx.st.shield>0)FG8.halka(c,p.x,p.y-14,35,'T',0,.9);
  };
  const summons=new Map();
@@ -123,8 +123,8 @@
    const ring=(x,y,r,ratio=0.65)=>{c.beginPath();c.ellipse(x,y,r,Math.max(1,r*ratio),0,0,TAU);c.stroke();};
    if(ground){for(const z of st.zones){c.globalAlpha=.16*Math.min(1,z.t);c.beginPath();c.ellipse(z.x,z.y,z.r,z.r*.65,0,0,TAU);c.fill();c.globalAlpha=.42;c.lineWidth=u;ring(z.x,z.y,z.r);}}
    else{
-     if(st.clone){c.globalAlpha=.5;P8.bas(c,V.rosterArt?.[h.id]?.battle[0]||mini(h,0,false),st.clone.x,st.clone.y,V.rosterArt?.[h.id]?.size||{});c.globalAlpha=1;}
-     for(const m of st.summons){const a=summonSprite(m.kind,col,Math.floor(s.t*10)%2);P8.bas(c,a,m.x,m.y,{ax:11,ay:19,alfa:.9});}
+     if(st.clone){c.globalAlpha=.5;P8.bas(c,V.rosterArt?.[h.id]?.battle[0]||mini(h,0,false),st.clone.x,st.clone.y,{...V.rosterArt?.[h.id]?.size,actor:true});c.globalAlpha=1;}
+     for(const m of st.summons){const a=summonSprite(m.kind,col,Math.floor(s.t*10)%2);P8.bas(c,a,m.x,m.y,{actor:true,ax:11,ay:19,alfa:.9});}
      for(const f of st.fx){const q=f.t/f.d,x=f.x,y=f.y-12,tx=f.tx,ty=f.ty-12;c.globalAlpha=Math.min(1,q*2);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=u*(f.k==='beam'?3:2);
        if(f.r&&f.x===f.tx&&f.y===f.ty){const r=f.r*(.3+.7*(1-q));ring(x,y,r);if(['rune','ice','root','sound','crescent'].includes(f.k)){for(let i=0;i<8;i++){const a=i*TAU/8+q;c.fillRect(x+Math.cos(a)*r-2,y+Math.sin(a)*r*.65-3,u*2,u*3);}}}
        else {c.beginPath();c.moveTo(x,y);if(f.k==='bolt'){const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1;for(let i=1;i<7;i++){const d=(i%2?1:-1)*7;c.lineTo(x+dx*i/7-dy/len*d,y+dy*i/7+dx/len*d);}}else if(['disc','bird','bee','crescent','claw'].includes(f.k))c.quadraticCurveTo((x+tx)/2+14,(y+ty)/2-35,tx,ty);

@@ -8,10 +8,10 @@ window.FG8 = (() => {
     ...Object.fromEntries([1, 2, 3].map(n => ['s' + n, b => { const o = PX.buf(b.w, b.h); for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (PX.bay(x, y) + .5 > n / 4) o.d[y * b.w + x] = b.d[y * b.w + x]; return o; }]))
   };
   function hal(b, ad) { if (!ad) return b; const k = '_' + ad; if (!b[k]) { const o = HAL[ad](b); o.ax = b.ax; o.ay = b.ay; b[k] = o; } return b[k]; }
-  const koy = (c, b, x, y, f, h) => P8.bas(c, hal(b, h), x, y, { ax: b.ax, ay: b.ay, flip: f < 0 });
+  const koy = (c, b, x, y, f, h) => P8.bas(c, hal(b, h), x, y, { actor:true, ax: b.ax, ay: b.ay, flip: f < 0 });
   const kare = (s, ad, i) => { const L = s[ad] || s.bekle; return L[((F(i) % L.length) + L.length) % L.length]; }, son = (s, ad, i) => { const L = s[ad]; return L[clamp(F(i), 0, L.length - 1)]; };
   // yere basan sert kenarlı gölge
-  const GL = new Map(); function golge(c, x, y, r) { let cv = GL.get(r); if (!cv) { const h = Math.max(1, Math.round(r * .32)); cv = document.createElement('canvas'); cv.width = r * 2 + 1; cv.height = h * 2 + 1; const g = cv.getContext('2d'); g.fillStyle = 'rgba(7,6,12,.5)'; for (let j = -h; j <= h; j++) { const w = F(r * Math.sqrt(Math.max(0, 1 - (j / (h + .4)) ** 2))); g.fillRect(r - w, j + h, w * 2 + 1, 1); } GL.set(r, cv); } P8.bas(c, cv, x, y, { ax: r, ay: cv.height >> 1 }); }
+  const GL = new Map(); function golge(c, x, y, r) { let cv = GL.get(r); if (!cv) { const h = Math.max(1, Math.round(r * .32)); cv = document.createElement('canvas'); cv.width = r * 2 + 1; cv.height = h * 2 + 1; const g = cv.getContext('2d'); g.fillStyle = 'rgba(7,6,12,.5)'; for (let j = -h; j <= h; j++) { const w = F(r * Math.sqrt(Math.max(0, 1 - (j / (h + .4)) ** 2))); g.fillRect(r - w, j + h, w * 2 + 1, 1); } GL.set(r, cv); } P8.bas(c, cv, x, y, { actor:true, ax: r, ay: cv.height >> 1 }); }
   // yerde 1 piksellik halka; seyrek: noktalı
   const HK = new Map(); function halka(c, x, y, r, col, seyrek, yas = .55) { const q = c.getTransform().a, rx = Math.round(r * q), ry = Math.max(1, Math.round(r * q * yas)), k = rx + ',' + ry + col + (seyrek ? 1 : 0); let cv = HK.get(k); if (!cv) { if (HK.size > 300) HK.clear(); const b = PX.buf(rx * 2 + 1, ry * 2 + 1), n = Math.ceil(rx * 9); PX.on(b, () => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832; if (seyrek && F(i / n * rx * 3) % 2) continue; PX.px(Math.round(rx + Math.cos(a) * rx), Math.round(ry + Math.sin(a) * ry), col); } }); cv = PX.cv(b); HK.set(k, cv); } P8.bas(c, cv, x, y, { ax: rx, ay: ry }); }
   // figür altındaki can çubuğu; w oyun pikseli

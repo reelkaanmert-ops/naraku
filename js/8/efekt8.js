@@ -6,20 +6,23 @@ window.EFEKT8 = (() => {
   const rn = n => { const v = sin(n * 127.1 + 11.7) * 43758.5453; return v - F(v); }, out = k => 1 - (1 - k) ** 3, kare = (t, n, hz) => ((F(t * hz) % n) + n) % n, sik = (v, a = 0, b = 1) => mx(a, mn(b, v));
 
   /* ================= tampon ================= */
-  let d, W = 0, H = 0, OX = 0, OY = 0, K = .365, cv, cx, im, u, y0 = 0, y1 = 0;
+  let d, W = 0, H = 0, OX = 0, OY = 0, K = .365, cv, cx, im, u, x0=0, x1=0, y0 = 0, y1 = 0;
   const id = c => typeof c === 'string' ? ID[c] : c;
   const X = x => R(x * K + OX), Y = y => R(y * K + OY);
-  const pix = (x, y, i) => { if (x >= 0 && y >= 0 && x < W && y < H) { d[y * W + x] = i; if (y < y0) y0 = y; if (y > y1) y1 = y; } };
+  const pix = (x, y, i) => { if (x >= 0 && y >= 0 && x < W && y < H) { d[y * W + x] = i; if(x<x0)x0=x;if(x>x1)x1=x; if (y < y0) y0 = y; if (y > y1) y1 = y; } };
   const sey = (x, y) => B4[((y - OY) & 3) * 4 + ((x - OX) & 3)]; // zemine sabit seyreltme deseni
   const kap = (x, y, i, q) => { if (q >= .95 || sey(x, y) < q) pix(x, y, i); };
   function ac(c) {
     const w = c.canvas.width, h = c.canvas.height, m = c.getTransform();
     if (w !== W || h !== H) { W = w; H = h; d = new Uint8Array(w * h); cv = document.createElement('canvas'); cv.width = w; cv.height = h; cx = cv.getContext('2d'); im = cx.createImageData(w, h); u = new Uint32Array(im.data.buffer); }
-    K = m.a; OX = R(m.e); OY = R(m.f); y0 = H; y1 = -1; G.sifir(m); return G;
+    K = m.a; OX = R(m.e); OY = R(m.f); x0=W;x1=-1;y0 = H; y1 = -1; G.sifir(m); return G;
   }
   function kapat(c) {
-    if (y1 < y0) return; const a = y0 * W, z = (y1 + 1) * W; for (let i = a; i < z; i++) u[i] = RGB[d[i]];
-    cx.putImageData(im, 0, 0, 0, y0, W, y1 - y0 + 1); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(cv, 0, y0, W, y1 - y0 + 1, 0, y0, W, y1 - y0 + 1); c.restore(); d.fill(0, a, z); y0 = H; y1 = -1;
+    if(y1<y0)return;
+    // Yalnız değişen dikdörtgeni dönüştür ve aktar; boş kare sütunlarını kopyalama.
+    const w=x1-x0+1,h=y1-y0+1;
+    for(let y=y0;y<=y1;y++){const a=y*W+x0,z=a+w;for(let i=a;i<z;i++)u[i]=RGB[d[i]];d.fill(0,a,z);}
+    cx.putImageData(im,0,0,x0,y0,w,h);c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.drawImage(cv,x0,y0,w,h,x0,y0,w,h);c.restore();x0=W;x1=-1;y0=H;y1=-1;
   }
 
   /* ================= şekiller (ekran pikseli) ================= */

@@ -53,8 +53,8 @@
    if(st.ult>3.76&&st.casts>0)f=8;
    const shown=sprite(f,st.form>0);
    FG8.golge(c,p.x,p.y,10);
-   if(st.form>0&&p.moving)P8.bas(c,shown,p.x-p.vx*.06,p.y-p.vy*.06,{ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:.25});
-   P8.bas(c,shown,p.x,p.y,{ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
+   if(st.form>0&&p.moving)P8.bas(c,shown,p.x-p.vx*.06,p.y-p.vy*.06,{actor:true,ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:.25});
+   P8.bas(c,shown,p.x,p.y,{actor:true,ax:battle.ax,ay:battle.ay,flip:p.f<0,alfa:p.inv>0&&Math.floor(t*10)%2?.65:1});
    if(st.shield||p.shield||p.manaShield)FG8.halka(c,p.x,p.y-14,35,'T',0,.9);
  };
  const oldFx=V.drawFx,TAU=Math.PI*2;
@@ -65,7 +65,7 @@
  if(ground){for(const z of st.zones){if(!vis(z.x,z.y,100))continue;c.globalAlpha=Math.min(.75,z.t);bolt(z.x,z.y,z.tx,z.ty,Math.floor(z.x),.8,false);}for(const q of st.pending){if(!vis(q.x,q.y,q.r))continue;c.globalAlpha=.5;c.strokeStyle=cyan;c.lineWidth=u;ring(q.x,q.y,q.r);c.globalAlpha=.18;ring(q.x,q.y,q.r*(.4+.6*q.t/q.dur));}for(const q of st.rods){if(!vis(q.x,q.y))continue;c.globalAlpha=.45;c.strokeStyle=mid;c.lineWidth=u;ring(q.x,q.y,150);c.globalAlpha=1;c.fillStyle=ink;c.fillRect(q.x-4*u,q.y-18*u,8*u,19*u);c.fillStyle=brass;c.fillRect(q.x-2*u,q.y-17*u,4*u,15*u);c.fillStyle=light;c.fillRect(q.x-3*u,q.y-19*u,6*u,4*u);}}
  else {for(const [e,q] of st.marks){if(q.n<1||!vis(e.x,e.y))continue;c.globalAlpha=.8;c.fillStyle=cyan;for(let i=0;i<Math.min(3,q.n);i++)c.fillRect(e.x+(i-1)*4*u,e.y-24-3*u,2*u,2*u);}
  for(const f of st.fx){if(!vis(f.x,f.y,240)&&!vis(f.tx,f.ty,240))continue;const q=f.t/f.d;c.globalAlpha=Math.min(1,q*2);
- if(f.k==='arc'||f.k==='super'||f.k==='rod')bolt(f.hand?s.p.x+s.p.f*battle.handX*u:f.x,f.hand?s.p.y-battle.handY*u:f.y-12,f.tx,f.ty-12,f.seed,f.k==='super'?1.4:1);
+ if(f.k==='arc'||f.k==='super'||f.k==='rod')bolt(f.hand?s.p.x+s.p.f*battle.handX*u*P8.actorScale:f.x,f.hand?s.p.y-battle.handY*u*P8.actorScale:f.y-12,f.tx,f.ty-12,f.seed,f.k==='super'?1.4:1);
  else if(f.k==='strike'){bolt(f.x-46,f.y-220,f.x,f.y-6,f.seed,1.45);c.strokeStyle=light;c.lineWidth=u;ring(f.x,f.y,f.r*(1-q*.55));}
  else{c.strokeStyle=cyan;c.lineWidth=u;const r=f.r*(.35+.65*(1-q));ring(f.x,f.y,r);for(let i=0;i<7;i++){const a=i*TAU/7+f.seed;c.fillStyle=light;c.fillRect(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r*.58,2*u,2*u);}}}
  }c.restore();};
